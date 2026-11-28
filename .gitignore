@@ -1,0 +1,12 @@
+node_modules/
+dist/
+data/
+.env
+.env.local
+*.db
+*.db-shm
+*.db-wal
+coverage/
+preview-renders/
+api-1(1).yaml
+.DS_Store
