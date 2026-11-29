@@ -52,7 +52,10 @@ import {
   type V2MessagePayload,
 } from '../ui/v2.js';
 import {
+  TokenStore,
   audit,
+  buildActivityCardPayload,
+  buildActivityDetailCard,
   code,
   deferOnce,
   discordTimestamp,
@@ -66,7 +69,13 @@ import {
   stateLabel,
   textAttachment,
   withServerAccess,
+  type ActivityEntry,
 } from './_shared.js';
+
+const serverActivityCache = new TokenStore<{
+  title: string;
+  events: ActivityEntry[];
+}>(15 * 60 * 1000);
 import { openLiveConsoleForPanel } from './console.js';
 
 export interface ServerControlRenderOptions {
@@ -1241,23 +1250,20 @@ export const serverCommand: CommandModule = {
         );
         if (!srv) return;
         const page = await srv.access.client.servers.getActivity(srv.server.uuid, 1, 12);
-        const body =
-          page.data.length === 0
-            ? tr('common.none')
-            : page.data
-                .map(
-                  (a) =>
-                    `• ${code(a.event)} by **${a.user?.username ?? 'System'}** (${discordTimestamp(a.created)})`,
-                )
-                .join('\n');
         await sendV2Response(
           interaction,
-          buildNoticeCard({
+          buildActivityCardPayload({
             title: `${tr('auth.activityTitle')} — ${srv.server.name}`,
-            body,
+            subtitle: srv.server.uuid_short,
             accentColor: BRANDING.colors.primary,
+            namespace: 'srv',
+            pageAction: 'actpage',
+            detailAction: 'actdetail',
+            targetArg: srv.server.uuid,
+            page,
             tr,
-            ephemeral: true,
+            emptyText: tr('auth.activityEmpty'),
+            activityCache: serverActivityCache,
           }),
         );
       }
@@ -1270,6 +1276,33 @@ export const serverCommand: CommandModule = {
     ctx: BotContext,
   ): Promise<void> {
     await runCommand(interaction, ctx, async (tr) => {
+      if (decoded.action === 'actpage') {
+        const serverUuid = decoded.args[1];
+        const pageNum = Math.max(1, Number(decoded.args[2] ?? 1) || 1);
+        if (!serverUuid) return;
+        await interaction.deferUpdate();
+        const srv = await withServerAccess(interaction, ctx, tr, 'server.view', serverUuid);
+        if (!srv) return;
+        const page = await srv.access.client.servers.getActivity(srv.server.uuid, pageNum, 12);
+        const payload = buildActivityCardPayload({
+          title: `${tr('auth.activityTitle')} — ${srv.server.name}`,
+          subtitle: srv.server.uuid_short,
+          accentColor: BRANDING.colors.primary,
+          namespace: 'srv',
+          pageAction: 'actpage',
+          detailAction: 'actdetail',
+          targetArg: srv.server.uuid,
+          page,
+          tr,
+          emptyText: tr('auth.activityEmpty'),
+          activityCache: serverActivityCache,
+        });
+        await interaction.editReply({
+          components: payload.components,
+        } as Parameters<ButtonInteraction['editReply']>[0]);
+        return;
+      }
+
       if (decoded.action === 'list') {
         await interaction.deferUpdate();
         const access = await authorizeInteraction(interaction, ctx, tr, {
@@ -1540,6 +1573,30 @@ export const serverCommand: CommandModule = {
     await runCommand(interaction, ctx, async (tr) => {
       const value = interaction.values[0];
       if (!value) return;
+
+      if (decoded.action === 'actdetail') {
+        const idx = Number(value);
+        const tok = decoded.args[0];
+        const cached = tok ? serverActivityCache.get(tok) : null;
+        const item = cached && Number.isInteger(idx) ? cached.events[idx] : undefined;
+        if (!cached || !item) {
+          await sendV2Response(
+            interaction,
+            buildErrorCard(
+              tr,
+              tr('auth.activityTitle'),
+              'Activity snapshot expired. Click **Refresh** to reload.',
+              true,
+            ),
+          );
+          return;
+        }
+        await sendV2Response(
+          interaction,
+          buildActivityDetailCard(item, BRANDING.colors.primary, tr),
+        );
+        return;
+      }
 
       if (decoded.action === 'pick') {
         await deferOnce(interaction, true);

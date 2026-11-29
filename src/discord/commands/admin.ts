@@ -37,13 +37,21 @@ import {
 import {
   TokenStore,
   audit,
+  buildActivityCardPayload,
+  buildActivityDetailCard,
   code,
   deferOnce,
   discordTimestamp,
   mb,
   pngAttachment,
   runCommand,
+  type ActivityEntry,
 } from './_shared.js';
+
+const adminActivityCache = new TokenStore<{
+  title: string;
+  events: ActivityEntry[];
+}>(15 * 60 * 1000);
 
 interface OAuthSetupOptions {
   providerType: string;
@@ -101,7 +109,7 @@ async function runOAuthSetup(
     if (existingUuid && interaction.guildId) {
       buttons.push(
         new ButtonBuilder()
-          .setCustomId(encodeCustomId('admin', 'bindoauth', existingUuid))
+          .setCustomId(encodeCustomId('adm', 'bindoauth', existingUuid))
           .setLabel(`Bind "${existingName.slice(0, 20)}" to Guild`)
           .setStyle(ButtonStyle.Primary),
       );
@@ -737,35 +745,75 @@ export const adminCommand: CommandModule = {
         });
         if (!access) return;
         const page = await access.client.admin.listOAuthProviders(1, 20);
-        const body =
+        const guild = interaction.guildId ? await ctx.repos.guilds.get(interaction.guildId) : null;
+        const boundUuid = guild?.oauthProviderUuid ?? null;
+        const listText =
           page.data.length === 0
             ? tr('common.none')
             : page.data
                 .map(
                   (p) =>
-                    `• **${p.name}** (${code(p.uuid)}) — ${p.enabled ? '✅' : '❌'} • PKCE: ${p.pkce ? 'Yes' : 'No'} • API Linkable: ${p.api_linkable ? 'Yes' : 'No'}`,
+                    `• **${p.name}** (${code(p.uuid)})${p.uuid === boundUuid ? ' **[Bound]**' : ''} — ${p.enabled ? '✅' : '❌'} • PKCE: ${p.pkce ? 'Yes' : 'No'} • API Linkable: ${p.api_linkable ? 'Yes' : 'No'}`,
                 )
                 .join('\n');
-        const first = page.data[0];
-        await sendV2Response(
-          interaction,
-          buildNoticeCard({
-            title: tr('admin.oauthProvidersTitle'),
-            body,
-            accentColor: BRANDING.colors.admin,
-            tr,
-            ephemeral: true,
-            buttons: first
-              ? [
-                  new ButtonBuilder()
-                    .setCustomId(encodeCustomId('adm', 'bindoauth', first.uuid))
-                    .setLabel(`Bind "${first.name.slice(0, 20)}" to Guild`)
-                    .setEmoji(UI_ICONS.oauth)
-                    .setStyle(ButtonStyle.Primary),
-                ]
-              : undefined,
-          }),
+        const body = interaction.guildId
+          ? `-# Bound to this guild: ${boundUuid ? code(boundUuid) : tr('common.none')}\n\n${listText}`
+          : listText;
+        const container = createCardContainer(BRANDING.colors.admin).addTextDisplayComponents(
+          (t) =>
+            t.setContent(`## ${UI_ICONS.oauth} ${tr('admin.oauthProvidersTitle')}\n${body}`),
         );
+        if (page.data.length === 1 && interaction.guildId) {
+          const only = page.data[0]!;
+          const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+            new ButtonBuilder()
+              .setCustomId(encodeCustomId('adm', 'bindoauth', only.uuid))
+              .setLabel(`Bind "${only.name.slice(0, 20)}" to Guild`)
+              .setEmoji(UI_ICONS.oauth)
+              .setStyle(ButtonStyle.Primary),
+          );
+          if (boundUuid) {
+            row.addComponents(
+              new ButtonBuilder()
+                .setCustomId(encodeCustomId('adm', 'unbindoauth'))
+                .setLabel('Unbind from Guild')
+                .setEmoji(UI_ICONS.trash)
+                .setStyle(ButtonStyle.Danger),
+            );
+          }
+          container.addActionRowComponents(row);
+        } else if (page.data.length > 1 && interaction.guildId) {
+          container.addActionRowComponents(
+            new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+              new StringSelectMenuBuilder()
+                .setCustomId(encodeCustomId('adm', 'bindoauthpick'))
+                .setPlaceholder('Bind an OAuth provider to this guild...')
+                .addOptions(
+                  page.data.slice(0, 25).map((p) =>
+                    new StringSelectMenuOptionBuilder()
+                      .setLabel(p.name.slice(0, 100))
+                      .setDescription(p.uuid)
+                      .setEmoji(UI_ICONS.oauth)
+                      .setValue(p.uuid)
+                      .setDefault(p.uuid === boundUuid),
+                  ),
+                ),
+            ),
+          );
+          if (boundUuid) {
+            container.addActionRowComponents(
+              new ActionRowBuilder<ButtonBuilder>().addComponents(
+                new ButtonBuilder()
+                  .setCustomId(encodeCustomId('adm', 'unbindoauth'))
+                  .setLabel('Unbind from Guild')
+                  .setEmoji(UI_ICONS.trash)
+                  .setStyle(ButtonStyle.Danger),
+              ),
+            );
+          }
+        }
+        addCardFooter(container, tr);
+        await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
 
@@ -794,7 +842,7 @@ export const adminCommand: CommandModule = {
             .addActionRowComponents(
               new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
                 new StringSelectMenuBuilder()
-                  .setCustomId(encodeCustomId('admin', 'oauthpick', tok))
+                  .setCustomId(encodeCustomId('adm', 'oauthpick', tok))
                   .setPlaceholder('Choose a panel...')
                   .addOptions(
                     adminAccounts.slice(0, 25).map((a) =>
@@ -823,23 +871,20 @@ export const adminCommand: CommandModule = {
         });
         if (!access) return;
         const page = await access.client.admin.getActivity(1, 12);
-        const body =
-          page.data.length === 0
-            ? tr('common.none')
-            : page.data
-                .map(
-                  (a) =>
-                    `• ${code(a.event)} by **${a.user?.username ?? 'System'}** (${discordTimestamp(a.created)})`,
-                )
-                .join('\n');
         await sendV2Response(
           interaction,
-          buildNoticeCard({
+          buildActivityCardPayload({
             title: tr('admin.activityTitle'),
-            body,
+            subtitle: new URL(access.panelUrl).host,
             accentColor: BRANDING.colors.admin,
+            namespace: 'adm',
+            pageAction: 'actpage',
+            detailAction: 'actdetail',
+            targetArg: 'global',
+            page,
             tr,
-            ephemeral: true,
+            emptyText: tr('auth.activityEmpty'),
+            activityCache: adminActivityCache,
           }),
         );
       }
@@ -868,6 +913,51 @@ export const adminCommand: CommandModule = {
             { ephemeral: true },
           ),
         );
+        return;
+      }
+
+      if (decoded.action === 'unbindoauth') {
+        if (!interaction.guildId) return;
+        await ctx.repos.guilds.upsert({
+          guildId: interaction.guildId,
+          oauthProviderUuid: null,
+        });
+        await sendV2Response(
+          interaction,
+          buildSuccessCard(
+            tr,
+            tr('admin.oauthProvidersTitle'),
+            `Unbound the OAuth Provider from this Discord guild.`,
+            { ephemeral: true },
+          ),
+        );
+        return;
+      }
+
+      if (decoded.action === 'actpage') {
+        const pageNum = Math.max(1, Number(decoded.args[2] ?? 1) || 1);
+        await interaction.deferUpdate();
+        const access = await authorizeInteraction(interaction, ctx, tr, {
+          capability: 'admin.users',
+        });
+        if (!access) return;
+        const page = await access.client.admin.getActivity(pageNum, 12);
+        const payload = buildActivityCardPayload({
+          title: tr('admin.activityTitle'),
+          subtitle: new URL(access.panelUrl).host,
+          accentColor: BRANDING.colors.admin,
+          namespace: 'adm',
+          pageAction: 'actpage',
+          detailAction: 'actdetail',
+          targetArg: 'global',
+          page,
+          tr,
+          emptyText: tr('auth.activityEmpty'),
+          activityCache: adminActivityCache,
+        });
+        await interaction.editReply({
+          components: payload.components,
+        } as Parameters<ButtonInteraction['editReply']>[0]);
         return;
       }
 
@@ -904,8 +994,52 @@ export const adminCommand: CommandModule = {
     decoded: DecodedCustomId,
     ctx: BotContext,
   ): Promise<void> {
-    if (!interaction.isStringSelectMenu() || decoded.action !== 'oauthpick') return;
+    if (!interaction.isStringSelectMenu()) return;
     await runCommand(interaction, ctx, async (tr) => {
+      if (decoded.action === 'actdetail') {
+        const tok = decoded.args[0];
+        const idx = Number(interaction.values[0]);
+        const cached = tok ? adminActivityCache.get(tok) : null;
+        const item = cached && Number.isInteger(idx) ? cached.events[idx] : undefined;
+        if (!cached || !item) {
+          await sendV2Response(
+            interaction,
+            buildErrorCard(
+              tr,
+              tr('admin.activityTitle'),
+              'Activity snapshot expired. Click **Refresh** to reload.',
+              true,
+            ),
+          );
+          return;
+        }
+        await sendV2Response(
+          interaction,
+          buildActivityDetailCard(item, BRANDING.colors.admin, tr),
+        );
+        return;
+      }
+
+      if (decoded.action === 'bindoauthpick') {
+        const providerUuid = interaction.values[0];
+        if (!providerUuid || !interaction.guildId) return;
+        await ctx.repos.guilds.upsert({
+          guildId: interaction.guildId,
+          oauthProviderUuid: providerUuid,
+        });
+        await sendV2Response(
+          interaction,
+          buildSuccessCard(
+            tr,
+            tr('admin.oauthProvidersTitle'),
+            `Bound OAuth Provider ${code(providerUuid)} to this Discord guild.`,
+            { ephemeral: true },
+          ),
+        );
+        return;
+      }
+
+      if (decoded.action !== 'oauthpick') return;
       const tok = decoded.args[0];
       const opts = tok ? oauthSetupTokens.get(tok) : null;
       const accountId = interaction.values[0];

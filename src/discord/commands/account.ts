@@ -53,10 +53,13 @@ import {
 import {
   TokenStore,
   audit,
+  buildActivityCardPayload,
+  buildActivityDetailCard,
   code,
   deferOnce,
   discordTimestamp,
   runCommand,
+  type ActivityEntry,
 } from './_shared.js';
 
 interface DmLoginState {
@@ -67,15 +70,8 @@ interface DmLoginState {
 
 const dmLoginTokens = new TokenStore<DmLoginState>(30 * 60 * 1000);
 const activityCacheTokens = new TokenStore<{
-  account: UserAccountRecord;
-  events: Array<{
-    event: string;
-    ip?: string | null;
-    data: unknown;
-    is_api: boolean;
-    created: string;
-    impersonator?: { username: string } | null;
-  }>;
+  title: string;
+  events: ActivityEntry[];
 }>(15 * 60 * 1000);
 
 async function isCustomPanelAllowed(ctx: BotContext, guildId: string | null): Promise<boolean> {
@@ -766,6 +762,7 @@ async function buildSnippetsPayload(
   ctx: BotContext,
   tr: Translator,
   account: UserAccountRecord,
+  notice?: string,
 ) {
   const access = await authorizeInteraction(interaction, ctx, tr, {
     capability: 'account.manage',
@@ -775,7 +772,7 @@ async function buildSnippetsPayload(
 
   const page = await access.client.account.getCommandSnippets(1, 15);
   const host = new URL(account.panelUrl).host;
-  const body =
+  const listText =
     page.data.length === 0
       ? `> *${tr('auth.snippetsEmpty')}*`
       : page.data
@@ -785,6 +782,7 @@ async function buildSnippetsPayload(
               `╰ ${code(s.command.slice(0, 70))}`,
           )
           .join('\n\n');
+  const body = notice ? `> ${UI_ICONS.success} ${notice}\n\n${listText}` : listText;
 
   const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
@@ -838,6 +836,7 @@ async function buildActivityPayload(
   ctx: BotContext,
   tr: Translator,
   account: UserAccountRecord,
+  pageNum = 1,
 ) {
   const access = await authorizeInteraction(interaction, ctx, tr, {
     capability: 'account.manage',
@@ -845,66 +844,21 @@ async function buildActivityPayload(
   });
   if (!access) return null;
 
-  const page = await access.client.account.getActivity(1, 12);
+  const page = await access.client.account.getActivity(pageNum, 12);
   const host = new URL(account.panelUrl).host;
-  const body =
-    page.data.length === 0
-      ? `> *${tr('auth.activityEmpty')}*`
-      : page.data
-          .map((a, idx) => {
-            const source = a.is_api ? '`API`' : '`Web`';
-            const ipPart = a.ip ? ` · ${code(a.ip)}` : '';
-            const impersonatorPart = a.impersonator?.username
-              ? ` · by **${a.impersonator.username}**`
-              : '';
-            return `${idx + 1}. ${code(a.event)} · ${source}${ipPart}${impersonatorPart} — ${discordTimestamp(a.created)}`;
-          })
-          .join('\n');
-
-  const container = createCardContainer(BRANDING.colors.primary)
-    .addTextDisplayComponents((t) =>
-      t.setContent(
-        `## ${UI_ICONS.stats} ${tr('auth.activityTitle')}\n` +
-          `-# **${account.calagopusUsername ?? 'User'}** · ${host} · **${page.data.length}**`,
-      ),
-    )
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
-    .addTextDisplayComponents((t) => t.setContent(truncateTextDisplay(body, 3000)))
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
-    .addActionRowComponents(
-      new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder()
-          .setCustomId(encodeCustomId('acct', 'refresh', 'activity', account.id))
-          .setLabel(tr('common.refresh'))
-          .setEmoji(UI_ICONS.refresh)
-          .setStyle(ButtonStyle.Secondary),
-      ),
-    );
-
-  if (page.data.length > 0) {
-    const tok = activityCacheTokens.put({ account, events: page.data });
-    container.addActionRowComponents(
-      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId(encodeCustomId('acct', 'actdetail', tok))
-          .setPlaceholder('Inspect activity details...')
-          .addOptions(
-            page.data.slice(0, 25).map((a, idx) =>
-              new StringSelectMenuOptionBuilder()
-                .setLabel(`${idx + 1}. ${a.event}`.slice(0, 100))
-                .setDescription(
-                  `${a.is_api ? 'API' : 'Web'}${a.ip ? ` • ${a.ip}` : ''}`.slice(0, 100),
-                )
-                .setEmoji(UI_ICONS.stats)
-                .setValue(String(idx)),
-            ),
-          ),
-      ),
-    );
-  }
-
-  addCardFooter(container, tr);
-  return buildV2Payload([container], { ephemeral: true });
+  return buildActivityCardPayload({
+    title: tr('auth.activityTitle'),
+    subtitle: `**${account.calagopusUsername ?? 'User'}** · ${host}`,
+    accentColor: BRANDING.colors.primary,
+    namespace: 'acct',
+    pageAction: 'actpage',
+    detailAction: 'actdetail',
+    targetArg: account.id,
+    page,
+    tr,
+    emptyText: tr('auth.activityEmpty'),
+    activityCache: activityCacheTokens,
+  });
 }
 
 export const accountCommand: CommandModule = {
@@ -1187,6 +1141,21 @@ export const accountCommand: CommandModule = {
               ),
           );
         await interaction.showModal(modal);
+        return;
+      }
+
+      if (decoded.action === 'actpage') {
+        const accountId = decoded.args[1];
+        const pageNum = Math.max(1, Number(decoded.args[2] ?? 1) || 1);
+        const account = await resolveAccountByIdOrInteraction(interaction, ctx, accountId);
+        if (!account) return;
+        await interaction.deferUpdate();
+        const payload = await buildActivityPayload(interaction, ctx, tr, account, pageNum);
+        if (payload) {
+          await interaction.editReply({
+            components: payload.components,
+          } as Parameters<ButtonInteraction['editReply']>[0]);
+        }
         return;
       }
 
@@ -1564,27 +1533,9 @@ export const accountCommand: CommandModule = {
           );
           return;
         }
-        const jsonText = JSON.stringify(item.data ?? {}, null, 2);
         await sendV2Response(
           interaction,
-          buildNoticeCard({
-            title: `${UI_ICONS.stats} Activity Details`,
-            body: [
-              `**Event:** ${code(item.event)}`,
-              `**Source:** ${item.is_api ? '`API`' : '`Web`'} · **IP:** ${item.ip ? code(item.ip) : '`N/A`'}`,
-              ...(item.impersonator?.username
-                ? [`**Impersonator:** ${code(item.impersonator.username)}`]
-                : []),
-              `**Time:** ${discordTimestamp(item.created, 'f')}`,
-              '',
-              '```json',
-              truncateTextDisplay(jsonText, 2400),
-              '```',
-            ].join('\n'),
-            accentColor: BRANDING.colors.primary,
-            tr,
-            ephemeral: true,
-          }),
+          buildActivityDetailCard(item, BRANDING.colors.primary, tr),
         );
         return;
       }
@@ -1650,7 +1601,7 @@ export const accountCommand: CommandModule = {
 
       const targetUuid = interaction.values[0];
       if (!targetUuid) return;
-      if (decoded.action === 'delssh') {
+      if (decoded.action === 'delssh' || decoded.action === 'delsnip') {
         await interaction.deferUpdate();
       } else {
         await deferOnce(interaction, true);
@@ -1695,7 +1646,26 @@ export const accountCommand: CommandModule = {
 
       if (decoded.action === 'delsnip') {
         await access.client.account.deleteCommandSnippet(targetUuid);
-        await audit(ctx, interaction, 'account.snippet.delete', { details: { uuid: targetUuid } });
+        await audit(ctx, interaction, 'account.snippet.delete', {
+          panelUrl: access.account?.panelUrl,
+          details: { uuid: targetUuid },
+        });
+        const targetAccount = account ?? access.account;
+        if (targetAccount) {
+          const refreshed = await buildSnippetsPayload(
+            interaction,
+            ctx,
+            tr,
+            targetAccount,
+            tr('auth.snippetDeleted', { name: targetUuid }),
+          );
+          if (refreshed) {
+            await interaction.editReply({
+              components: refreshed.components,
+            } as Parameters<AnySelectMenuInteraction['editReply']>[0]);
+            return;
+          }
+        }
         await sendV2Response(
           interaction,
           buildSuccessCard(tr, tr('auth.snippetsTitle'), tr('auth.snippetDeleted', { name: targetUuid }), {
@@ -1816,7 +1786,9 @@ export const accountCommand: CommandModule = {
       }
 
       if (
-        (decoded.action === 'sshmodal' || decoded.action === 'importsshmodal') &&
+        (decoded.action === 'sshmodal' ||
+          decoded.action === 'importsshmodal' ||
+          decoded.action === 'snipmodal') &&
         interaction.isFromMessage()
       ) {
         await interaction.deferUpdate();
@@ -1992,7 +1964,30 @@ export const accountCommand: CommandModule = {
           matcher: { type: 'all' },
           command,
         });
-        await audit(ctx, interaction, 'account.snippet.create', { details: { name } });
+        await audit(ctx, interaction, 'account.snippet.create', {
+          panelUrl: access.account?.panelUrl,
+          details: { name },
+        });
+        const targetAccount = account ?? access.account;
+        if (targetAccount) {
+          const refreshed = await buildSnippetsPayload(
+            interaction,
+            ctx,
+            tr,
+            targetAccount,
+            tr('auth.snippetCreated', { name }),
+          );
+          if (refreshed) {
+            if (interaction.isFromMessage()) {
+              await interaction.editReply({
+                components: refreshed.components,
+              } as Parameters<ModalSubmitInteraction['editReply']>[0]);
+            } else {
+              await sendV2Response(interaction, refreshed);
+            }
+            return;
+          }
+        }
         await sendV2Response(
           interaction,
           buildSuccessCard(tr, tr('auth.snippetsTitle'), tr('auth.snippetCreated', { name }), {

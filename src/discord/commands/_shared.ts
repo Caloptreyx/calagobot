@@ -1,12 +1,17 @@
 import {
+  ActionRowBuilder,
   AttachmentBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   MessageFlags,
+  StringSelectMenuBuilder,
+  StringSelectMenuOptionBuilder,
   type ChatInputCommandInteraction,
   type Interaction,
   type RepliableInteraction,
 } from 'discord.js';
 import type { BotCapability } from '../../acl/index.js';
-import type { ApiServer, ServerState } from '../../calagopus/index.js';
+import type { ApiServer, Paginated, ServerState } from '../../calagopus/index.js';
 import type { AuditLogStatus } from '../../db/index.js';
 import type { Translator } from '../../i18n/index.js';
 import {
@@ -18,7 +23,18 @@ import {
   type AuthorizedAccess,
   type BotContext,
 } from '../context.js';
-import { buildErrorCard } from '../ui/v2.js';
+import { encodeCustomId } from '../ui/custom-id.js';
+import {
+  addCardFooter,
+  buildErrorCard,
+  buildNoticeCard,
+  buildV2Payload,
+  createCardContainer,
+  SeparatorSpacingSize,
+  truncateTextDisplay,
+  UI_ICONS,
+  type V2MessagePayload,
+} from '../ui/v2.js';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -216,4 +232,143 @@ export class TokenStore<T> {
       if (v.expiresAt < now) this.map.delete(k);
     }
   }
+}
+
+export interface ActivityEntry {
+  event: string;
+  data: unknown;
+  is_api: boolean;
+  created: string;
+  user?: { username: string } | null;
+  impersonator?: { username: string } | null;
+}
+
+export function buildActivityCardPayload(opts: {
+  title: string;
+  subtitle: string;
+  accentColor: number;
+  namespace: string;
+  pageAction: string;
+  detailAction: string;
+  targetArg: string;
+  page: Paginated<ActivityEntry>;
+  tr: Translator;
+  emptyText: string;
+  activityCache: TokenStore<{ title: string; events: ActivityEntry[] }>;
+}): V2MessagePayload {
+  const {
+    title,
+    subtitle,
+    accentColor,
+    namespace,
+    pageAction,
+    detailAction,
+    targetArg,
+    page,
+    tr,
+    emptyText,
+    activityCache,
+  } = opts;
+  const totalPages = Math.max(1, Math.ceil(page.total / Math.max(1, page.per_page)));
+  const currentPage = Math.min(Math.max(1, page.page), totalPages);
+
+  const body =
+    page.data.length === 0
+      ? `> *${emptyText}*`
+      : page.data
+          .map((a, idx) => {
+            const source = a.is_api ? '`API`' : '`Web`';
+            const actorPart = a.user?.username ? ` · by **${a.user.username}**` : '';
+            const impPart = a.impersonator?.username
+              ? ` *(imp: ${a.impersonator.username})*`
+              : '';
+            return `${idx + 1}. ${code(a.event)} · ${source}${actorPart}${impPart} — ${discordTimestamp(a.created)}`;
+          })
+          .join('\n');
+
+  const container = createCardContainer(accentColor)
+    .addTextDisplayComponents((t) =>
+      t.setContent(
+        `## ${UI_ICONS.stats} ${title}\n` +
+          `-# ${subtitle} · ${tr('common.pageOf', { page: String(currentPage), total: String(totalPages) })}`,
+      ),
+    )
+    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+    .addTextDisplayComponents((t) => t.setContent(truncateTextDisplay(body, 3000)))
+    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+    .addActionRowComponents(
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId(encodeCustomId(namespace, pageAction, 'p', targetArg, currentPage - 1))
+          .setLabel(tr('common.previous'))
+          .setEmoji(UI_ICONS.prev)
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(currentPage <= 1),
+        new ButtonBuilder()
+          .setCustomId(encodeCustomId(namespace, pageAction, 'r', targetArg, currentPage))
+          .setLabel(tr('common.refresh'))
+          .setEmoji(UI_ICONS.refresh)
+          .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+          .setCustomId(encodeCustomId(namespace, pageAction, 'n', targetArg, currentPage + 1))
+          .setLabel(tr('common.next'))
+          .setEmoji(UI_ICONS.next)
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(currentPage >= totalPages),
+      ),
+    );
+
+  if (page.data.length > 0) {
+    const tok = activityCache.put({ title, events: page.data });
+    container.addActionRowComponents(
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId(encodeCustomId(namespace, detailAction, tok))
+          .setPlaceholder('Inspect activity details...')
+          .addOptions(
+            page.data.slice(0, 25).map((a, idx) =>
+              new StringSelectMenuOptionBuilder()
+                .setLabel(`${idx + 1}. ${a.event}`.slice(0, 100))
+                .setDescription(
+                  `${a.is_api ? 'API' : 'Web'}${a.user?.username ? ` • ${a.user.username}` : ''} • ${new Date(a.created).toLocaleDateString()}`.slice(
+                    0,
+                    100,
+                  ),
+                )
+                .setEmoji(UI_ICONS.stats)
+                .setValue(String(idx)),
+            ),
+          ),
+      ),
+    );
+  }
+
+  addCardFooter(container, tr);
+  return buildV2Payload([container], { ephemeral: true });
+}
+
+export function buildActivityDetailCard(
+  item: ActivityEntry,
+  accentColor: number,
+  tr: Translator,
+): V2MessagePayload {
+  const jsonText = JSON.stringify(item.data ?? {}, null, 2);
+  return buildNoticeCard({
+    title: `${UI_ICONS.stats} Activity Details`,
+    body: [
+      `**Event:** ${code(item.event)}`,
+      `**Source:** ${item.is_api ? '`API`' : '`Web`'}${item.user?.username ? ` · **User:** ${code(item.user.username)}` : ''}`,
+      ...(item.impersonator?.username
+        ? [`**Impersonator:** ${code(item.impersonator.username)}`]
+        : []),
+      `**Time:** ${discordTimestamp(item.created, 'f')}`,
+      '',
+      '```json',
+      truncateTextDisplay(jsonText, 2400),
+      '```',
+    ].join('\n'),
+    accentColor,
+    tr,
+    ephemeral: true,
+  });
 }

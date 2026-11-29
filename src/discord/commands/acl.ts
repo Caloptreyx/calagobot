@@ -262,7 +262,12 @@ export const aclCommand: CommandModule = {
           buildSuccessCard(
             tr,
             tr('acl.listTitle'),
-            `${tr('acl.ruleCreated')}\n**ID:** ${code(rule.id)} • **${effect.toUpperCase()}** ${code(actionPattern)}`,
+            tr('acl.ruleCreated', {
+              effect: effect.toUpperCase(),
+              id: rule.id,
+              target: rule.subjectId,
+              action: actionPattern,
+            }),
             { ephemeral: true },
           ),
         );
@@ -290,7 +295,9 @@ export const aclCommand: CommandModule = {
         await audit(ctx, interaction, 'acl.rule.delete', { details: { ruleId } });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('acl.listTitle'), tr('acl.ruleDeleted'), { ephemeral: true }),
+          buildSuccessCard(tr, tr('acl.listTitle'), tr('acl.ruleDeleted', { id: ruleId }), {
+            ephemeral: true,
+          }),
         );
         return;
       }
@@ -383,8 +390,10 @@ export const aclCommand: CommandModule = {
           `**Calagopus User:** ${code(report.calagopusUsername ?? '—')}`,
           `**Matching DB Rules:** \`${report.matchingRules.length}\``,
           '',
-          `**${tr('acl.checkAllowed')} (${report.allowedCapabilities.length}):**\n${allowedList || tr('common.none')}`,
-          deniedList ? `\n**${tr('acl.checkDenied')}:**\n${deniedList}` : '',
+          `**Allowed Capabilities (${report.allowedCapabilities.length}):**\n${allowedList || tr('common.none')}`,
+          deniedList
+            ? `\n**Denied Capabilities (${report.deniedCapabilities.length}):**\n${deniedList}`
+            : '',
         ]
           .filter(Boolean)
           .join('\n');
@@ -499,7 +508,7 @@ export const aclCommand: CommandModule = {
           buildSuccessCard(
             tr,
             tr('acl.mappingListTitle'),
-            `${tr('acl.mappingCreated')} (${code(created.uuid)})`,
+            `${tr('acl.mappingCreated', { role: `<@&${role.id}>`, panelRole: targetUuid })} (${code(created.uuid)})`,
             { ephemeral: true },
           ),
         );
@@ -515,9 +524,14 @@ export const aclCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('acl.mappingListTitle'), tr('acl.mappingDeleted'), {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('acl.mappingListTitle'),
+            tr('acl.mappingDeleted', { id: mappingUuid }),
+            {
+              ephemeral: true,
+            },
+          ),
         );
       }
     });
@@ -547,7 +561,9 @@ export const aclCommand: CommandModule = {
       await audit(ctx, interaction, 'acl.rule.delete', { details: { ruleId } });
       await sendV2Response(
         interaction,
-        buildSuccessCard(tr, tr('acl.listTitle'), tr('acl.ruleDeleted'), { ephemeral: true }),
+        buildSuccessCard(tr, tr('acl.listTitle'), tr('acl.ruleDeleted', { id: ruleId }), {
+          ephemeral: true,
+        }),
       );
     });
   },
