@@ -48,11 +48,15 @@ const CATEGORY_COMMANDS: Record<
     labelKey: 'help.catAccount',
     emoji: UI_ICONS.login,
     cmds: [
-      '`/account login` — 1-click browser consent login sent to your DMs',
+      '`/account login` — 1-click browser consent login (in DMs)',
       '`/account upgrade-scopes` — Upgrade permissions on your existing connection',
-      '`/account profile` — Rendered PNG account & permission card',
+      '`/account profile` — View your linked account, 2FA & permissions',
       '`/account consoles` — Manage your active live console streams',
-      '`/account sessions` • `/account ssh-keys` • `/account snippets` • `/account activity` • `/account logout`',
+      '`/account sessions` — View and revoke active panel web sessions',
+      '`/account ssh-keys` — Add, import (GitHub/GitLab/Bitbucket), or delete SSH keys',
+      '`/account snippets` — Save and manage reusable console command snippets',
+      '`/account activity` — View recent security & account activity events',
+      '`/account logout` — Unlink one or all connected Calagopus accounts',
     ],
   },
   server: {
@@ -159,12 +163,12 @@ async function renderHelpPayload(
       .addTextDisplayComponents((t) =>
         t.setContent(
           `### ${tr('help.title')}\n` +
-            `${UI_ICONS.console} **Server & Runtime**\n` +
-            `╰ ${UI_ICONS.stats} **Servers** · ${UI_ICONS.command} **Live Console** · ${UI_ICONS.folder} **Files** · ${UI_ICONS.backup} **Backups**\n\n` +
-            `${UI_ICONS.database} **Infrastructure**\n` +
-            `╰ ${UI_ICONS.database} **Databases** · ${UI_ICONS.network} **Network & Tunnels**\n\n` +
-            `${UI_ICONS.acl} **Access & Administration**\n` +
-            `╰ ${UI_ICONS.login} **Account** · ${UI_ICONS.acl} **ACL & OAuth** · ${UI_ICONS.admin} **Admin & Config**`,
+            `${UI_ICONS.console} **${tr('help.groupServerRuntime')}**\n` +
+            `╰ ${UI_ICONS.stats} **${tr('help.catServersLabel')}** · ${UI_ICONS.command} **${tr('help.catConsole')}** · ${UI_ICONS.folder} **${tr('help.catFilesLabel')}** · ${UI_ICONS.backup} **${tr('help.catBackups')}**\n\n` +
+            `${UI_ICONS.database} **${tr('help.groupInfra')}**\n` +
+            `╰ ${UI_ICONS.database} **${tr('help.catDatabasesLabel')}** · ${UI_ICONS.network} **${tr('help.catNetwork')}**\n\n` +
+            `${UI_ICONS.acl} **${tr('help.groupAccessAdmin')}**\n` +
+            `╰ ${UI_ICONS.login} **${tr('help.catAccountLabel')}** · ${UI_ICONS.acl} **${tr('help.catAcl')}** · ${UI_ICONS.admin} **${tr('help.catAdmin')}**`,
         ),
       );
   } else {
@@ -204,7 +208,7 @@ async function renderHelpPayload(
     linkRow.addComponents(
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)
-        .setLabel('Panel')
+        .setLabel(tr('help.btnPanel'))
         .setEmoji(UI_ICONS.console)
         .setURL(panelUrl),
     );
@@ -212,17 +216,17 @@ async function renderHelpPayload(
   linkRow.addComponents(
     new ButtonBuilder()
       .setStyle(ButtonStyle.Link)
-      .setLabel('GitHub')
+      .setLabel(tr('help.btnGitHub'))
       .setEmoji(UI_ICONS.oauth)
       .setURL(GITHUB_REPO_URL),
     new ButtonBuilder()
       .setStyle(ButtonStyle.Link)
-      .setLabel('Terms')
+      .setLabel(tr('help.btnTerms'))
       .setEmoji(UI_ICONS.file)
       .setURL(`${ctx.env.PUBLIC_BASE_URL}/tos`),
     new ButtonBuilder()
       .setStyle(ButtonStyle.Link)
-      .setLabel('Privacy')
+      .setLabel(tr('help.btnPrivacy'))
       .setEmoji(UI_ICONS.lock)
       .setURL(`${ctx.env.PUBLIC_BASE_URL}/privacy`),
   );

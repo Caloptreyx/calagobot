@@ -1,4 +1,4 @@
-import { eq, lte } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lte } from 'drizzle-orm';
 import {
   type DbDriver,
   normalizeOptionalPanelUrl,
@@ -51,6 +51,18 @@ export interface AuthStatesRepository {
    * Returns `null` if missing or expired (expired rows are also cleaned up).
    */
   consume(nonce: string, now?: number): Promise<AuthStateRecord | null>;
+  /**
+   * Returns the newest unexpired auth state for a Discord user (optionally filtered by flowType).
+   */
+  findActiveByDiscordUser(
+    discordUserId: string,
+    flowTypes?: AuthStateFlowType[],
+    now?: number,
+  ): Promise<AuthStateRecord | null>;
+  /**
+   * Deletes all auth states for a Discord user (optionally filtered by flowType).
+   */
+  deleteByDiscordUser(discordUserId: string, flowTypes?: AuthStateFlowType[]): Promise<number>;
   pruneExpired(now?: number): Promise<number>;
 }
 
@@ -133,6 +145,83 @@ export function createAuthStatesRepository(driver: DbDriver): AuthStatesReposito
         return null;
       }
       return mapAuthStateRow(deleted);
+    },
+
+    async findActiveByDiscordUser(
+      discordUserId: string,
+      flowTypes?: AuthStateFlowType[],
+      now = Date.now(),
+    ): Promise<AuthStateRecord | null> {
+      let row: RawAuthStateRow | undefined;
+      if (driver.dialect === 'sqlite') {
+        const cond = flowTypes?.length
+          ? and(
+              eq(sqliteSchema.authStates.discordUserId, discordUserId),
+              gt(sqliteSchema.authStates.expiresAt, now),
+              inArray(sqliteSchema.authStates.flowType, flowTypes),
+            )
+          : and(
+              eq(sqliteSchema.authStates.discordUserId, discordUserId),
+              gt(sqliteSchema.authStates.expiresAt, now),
+            );
+        row = driver.db
+          .select()
+          .from(sqliteSchema.authStates)
+          .where(cond)
+          .orderBy(desc(sqliteSchema.authStates.createdAt))
+          .limit(1)
+          .get();
+      } else {
+        const cond = flowTypes?.length
+          ? and(
+              eq(pgSchema.authStates.discordUserId, discordUserId),
+              gt(pgSchema.authStates.expiresAt, now),
+              inArray(pgSchema.authStates.flowType, flowTypes),
+            )
+          : and(
+              eq(pgSchema.authStates.discordUserId, discordUserId),
+              gt(pgSchema.authStates.expiresAt, now),
+            );
+        const rows = await driver.db
+          .select()
+          .from(pgSchema.authStates)
+          .where(cond)
+          .orderBy(desc(pgSchema.authStates.createdAt))
+          .limit(1);
+        row = rows[0];
+      }
+      return row ? mapAuthStateRow(row) : null;
+    },
+
+    async deleteByDiscordUser(
+      discordUserId: string,
+      flowTypes?: AuthStateFlowType[],
+    ): Promise<number> {
+      if (driver.dialect === 'sqlite') {
+        const cond = flowTypes?.length
+          ? and(
+              eq(sqliteSchema.authStates.discordUserId, discordUserId),
+              inArray(sqliteSchema.authStates.flowType, flowTypes),
+            )
+          : eq(sqliteSchema.authStates.discordUserId, discordUserId);
+        const rows = driver.db
+          .delete(sqliteSchema.authStates)
+          .where(cond)
+          .returning({ nonce: sqliteSchema.authStates.nonce })
+          .all();
+        return rows.length;
+      }
+      const cond = flowTypes?.length
+        ? and(
+            eq(pgSchema.authStates.discordUserId, discordUserId),
+            inArray(pgSchema.authStates.flowType, flowTypes),
+          )
+        : eq(pgSchema.authStates.discordUserId, discordUserId);
+      const rows = await driver.db
+        .delete(pgSchema.authStates)
+        .where(cond)
+        .returning({ nonce: pgSchema.authStates.nonce });
+      return rows.length;
     },
 
     async pruneExpired(now = Date.now()): Promise<number> {

@@ -111,7 +111,7 @@ async function renderBrowsePayload(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('file', 'up', navToken))
-          .setLabel('Up')
+          .setLabel(tr('files.upButton'))
           .setEmoji(UI_ICONS.up)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(dir === '/'),
@@ -129,12 +129,12 @@ async function renderBrowsePayload(
           .setDisabled(res.entries.page >= totalPages),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('file', 'upmodal', navToken))
-          .setLabel('Upload')
+          .setLabel(tr('files.uploadButton'))
           .setEmoji(UI_ICONS.upload)
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('file', 'mkdir', navToken))
-          .setLabel('New Folder')
+          .setLabel(tr('files.newFolderButton'))
           .setEmoji(UI_ICONS.folder)
           .setStyle(ButtonStyle.Secondary),
       ),
@@ -145,7 +145,7 @@ async function renderBrowsePayload(
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
         new StringSelectMenuBuilder()
           .setCustomId(encodeCustomId('file', 'open', navToken))
-          .setPlaceholder('Open folder or inspect file...')
+          .setPlaceholder(tr('files.browsePlaceholder'))
           .addOptions(
             entries.slice(0, 25).map((e: DirectoryEntry) =>
               new StringSelectMenuOptionBuilder()
@@ -296,7 +296,7 @@ export const filesCommand: CommandModule = {
             buttons: [
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('file', 'editbtn', tok))
-                .setLabel('Edit File')
+                .setLabel(tr('files.editButton'))
                 .setStyle(ButtonStyle.Primary),
             ],
           }),
@@ -456,7 +456,7 @@ export const filesCommand: CommandModule = {
             new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
               new StringSelectMenuBuilder()
                 .setCustomId(encodeCustomId('file', 'resttrash', tok))
-                .setPlaceholder('Restore item from trash...')
+                .setPlaceholder(tr('files.restoreTrashPlaceholder'))
                 .addOptions(
                   page.data.slice(0, 25).map((e) =>
                     new StringSelectMenuOptionBuilder()
@@ -471,7 +471,7 @@ export const filesCommand: CommandModule = {
             new ActionRowBuilder<ButtonBuilder>().addComponents(
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('file', 'emptytrash', tok))
-                .setLabel('Empty Trash')
+                .setLabel(tr('files.emptyTrashButton'))
                 .setStyle(ButtonStyle.Danger),
             ),
           );
@@ -687,7 +687,7 @@ export const filesCommand: CommandModule = {
             tr,
             ephemeral: true,
             buttons: [
-              new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Download').setURL(url),
+              new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(tr('files.downloadButton')).setURL(url),
             ],
           }),
         );

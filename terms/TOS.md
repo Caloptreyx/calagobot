@@ -25,7 +25,7 @@ Calagobot is a Discord bot and companion HTTP gateway designed to manage **Calag
 - Discord server administrators who configure shared persistent control panels (`/server control`, `/console open`) or guild ACL rules (`/acl grant`, `/config oauth`) are responsible for the permissions delegated to Discord roles and members in their guild.
 
 ## 5. Availability & Warranty Disclaimer
-Calagobot is provided **"AS IS"** and **"AS AVAILABLE"**, without warranties of any kind, express or implied (consistent with the repository's [GNU Affero General Public License v3.0](../LICENSE)). **Caloptreyx** and the instance operator are not liable for server downtime, data loss, unintended file/backup/database modifications, or third-party outages (Discord, Calagopus, or hosting providers).
+Calagobot is provided **"AS IS"** and **"AS AVAILABLE"**, without warranties of any kind, express or implied (consistent with the repository's [MIT License](https://github.com/Caloptreyx/calagobot/blob/main/LICENSE)). **Caloptreyx** and the instance operator are not liable for server downtime, data loss, unintended file/backup/database modifications, or third-party outages (Discord, Calagopus, or hosting providers).
 
 ## 6. Termination
 Instance operators may suspend or revoke access for any user or Discord guild that violates these Terms or abuses the service. You may stop using Calagobot at any time by unlinking your account (`/account logout`) and removing the bot from your Discord server.

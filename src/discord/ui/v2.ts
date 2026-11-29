@@ -271,7 +271,7 @@ export function buildAccessDeniedCard(
         ...(denial.missingPermissions?.server ?? []),
         ...(denial.missingPermissions?.admin ?? []),
       ];
-      body = `${tr('auth.upgradeScopesDesc')}\n\n${missingList.map((p) => `\`${p}\``).join(', ')}`;
+      body = `${tr('auth.upgradeScopesDesc', { scope: missingList[0] ?? 'required permissions' })}\n\n${missingList.map((p) => `\`${p}\``).join(', ')}`;
       accentColor = BRANDING.colors.warning;
       if (links.upgradeUrl) {
         buttons.push(
@@ -287,7 +287,7 @@ export function buildAccessDeniedCard(
     case 'missing_server_permissions': {
       title = tr('auth.aclDeniedTitle');
       const missingList = denial.missingPermissions?.server ?? [];
-      body = `${tr('auth.aclDeniedDesc')}\n${missingList.map((p) => `\`${p}\``).join(', ')}`;
+      body = `${tr('auth.aclDeniedDesc', { action: missingList[0] ?? 'this action' })}\n${missingList.map((p) => `\`${p}\``).join(', ')}`;
       break;
     }
     case 'discord_admin_required':

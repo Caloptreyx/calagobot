@@ -132,7 +132,7 @@ export const networkCommand: CommandModule = {
               buttons: [
                 new ButtonBuilder()
                   .setCustomId(encodeCustomId('net', 'assign', srv.server.uuid))
-                  .setLabel('Assign Allocation')
+                  .setLabel(tr('network.assignAllocation'))
                   .setEmoji(UI_ICONS.add)
                   .setStyle(ButtonStyle.Primary),
               ],
@@ -247,7 +247,7 @@ export const networkCommand: CommandModule = {
             buttons: [
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('net', 'fwadd', srv.server.uuid))
-                .setLabel('Add Firewall Rule')
+                .setLabel(tr('network.addFirewallRule'))
                 .setEmoji(UI_ICONS.firewall)
                 .setStyle(ButtonStyle.Primary),
             ],

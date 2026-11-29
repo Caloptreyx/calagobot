@@ -163,7 +163,7 @@ export const configCommand: CommandModule = {
             buttons: [
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('cfg', 'admkey'))
-                .setLabel('Set Guild Admin Key')
+                .setLabel(tr('config.setAdminKeyButton'))
                 .setEmoji(UI_ICONS.login)
                 .setStyle(ButtonStyle.Secondary),
             ],
@@ -227,7 +227,7 @@ export const configCommand: CommandModule = {
                   ? [
                       new ButtonBuilder()
                         .setCustomId(encodeCustomId('cfg', 'admkey'))
-                        .setLabel('Set Guild Admin Key')
+                        .setLabel(tr('config.setAdminKeyButton'))
                         .setStyle(ButtonStyle.Primary),
                     ]
                   : undefined,

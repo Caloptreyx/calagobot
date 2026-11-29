@@ -41,4 +41,4 @@ Calagobot does **not** sell, rent, or share your data with third-party advertise
 - **Expired auth states & OIDC tokens** are automatically pruned.
 
 ## 6. Contact
-For privacy requests or data deletion on a hosted instance, contact the operator of that Calagobot instance or reach out via the project repository maintained by **Caloptreyx**.
+For privacy requests or data deletion on a hosted instance, contact the operator of that Calagobot instance or reach out via the [project repository](https://github.com/Caloptreyx/calagobot) maintained by **Caloptreyx** (open-source under the [MIT License](https://github.com/Caloptreyx/calagobot/blob/main/LICENSE)).

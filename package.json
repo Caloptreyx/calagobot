@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Calagobot — Discord Components V2 bot for Calagopus server management, made by Caloptreyx",
   "author": "Caloptreyx",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.0.0"

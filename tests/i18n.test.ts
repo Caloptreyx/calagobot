@@ -27,7 +27,7 @@ import {
 } from '../src/i18n/index.js';
 
 const EXPECTED_LOCALE_COUNT = 37;
-const EXPECTED_KEY_COUNT = 261;
+const EXPECTED_KEY_COUNT = 326;
 const PLACEHOLDER_REGEX = /\{([a-zA-Z0-9_]+)\}/g;
 const DEVANAGARI_REGEX = /[\u0900-\u097F]/;
 

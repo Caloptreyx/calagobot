@@ -98,7 +98,7 @@ export const aboutCommand: CommandModule = {
         linkRow.addComponents(
           new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
-            .setLabel('Panel')
+            .setLabel(tr('help.btnPanel'))
             .setEmoji(UI_ICONS.console)
             .setURL(panelUrl),
         );
@@ -106,17 +106,17 @@ export const aboutCommand: CommandModule = {
       linkRow.addComponents(
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
-          .setLabel('GitHub')
+          .setLabel(tr('help.btnGitHub'))
           .setEmoji(UI_ICONS.oauth)
           .setURL(GITHUB_REPO_URL),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
-          .setLabel('Terms')
+          .setLabel(tr('help.btnTerms'))
           .setEmoji(UI_ICONS.file)
           .setURL(`${ctx.env.PUBLIC_BASE_URL}/tos`),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
-          .setLabel('Privacy')
+          .setLabel(tr('help.btnPrivacy'))
           .setEmoji(UI_ICONS.lock)
           .setURL(`${ctx.env.PUBLIC_BASE_URL}/privacy`),
       );

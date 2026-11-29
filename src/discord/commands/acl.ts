@@ -335,7 +335,7 @@ export const aclCommand: CommandModule = {
             new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
               new StringSelectMenuBuilder()
                 .setCustomId(encodeCustomId('acl', 'del'))
-                .setPlaceholder('Revoke an ACL rule...')
+                .setPlaceholder(tr('acl.revokePlaceholder'))
                 .addOptions(
                   rules.slice(0, 25).map((r) =>
                     new StringSelectMenuOptionBuilder()

@@ -492,6 +492,11 @@ export function registerOidcProviderRoutes(app: Hono, options: OidcProviderOptio
       requestedScopes.length === 0 ||
       requestedScopes.some((scope) => !supportedSet.has(scope) || !allowedSet.has(scope))
     ) {
+      log.warn('Rejected OIDC authorize request due to disallowed scope', {
+        clientId,
+        requestedScopes,
+        allowedScopes: client.allowedScopes,
+      });
       c.header('Cache-Control', 'no-store');
       return c.redirect(
         buildRedirectWithParams(redirectUri, {

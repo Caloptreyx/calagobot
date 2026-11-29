@@ -340,6 +340,98 @@ export function renderStatusPage(options: RenderStatusPageOptions): string {
 </html>`;
 }
 
+function renderInlineMarkdown(escapedLine: string): string {
+  return escapedLine
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, rawHref: string) => {
+      const href = rawHref.trim();
+      const safeHref = /^https?:\/\//i.test(href) ? href : '#';
+      return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    });
+}
+
+function renderMarkdownToHtml(markdown: string): string {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const out: string[] = [];
+  let inUl = false;
+  let inOl = false;
+
+  const closeLists = () => {
+    if (inUl) {
+      out.push('</ul>');
+      inUl = false;
+    }
+    if (inOl) {
+      out.push('</ol>');
+      inOl = false;
+    }
+  };
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      closeLists();
+      continue;
+    }
+
+    if (/^---+$/.test(trimmed)) {
+      closeLists();
+      out.push('<hr />');
+      continue;
+    }
+
+    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    if (headingMatch) {
+      closeLists();
+      const level = headingMatch[1]!.length;
+      out.push(`<h${level}>${renderInlineMarkdown(escapeHtml(headingMatch[2]!))}</h${level}>`);
+      continue;
+    }
+
+    const olMatch = rawLine.match(/^\s*\d+\.\s+(.+)$/);
+    if (olMatch) {
+      if (inUl) {
+        out.push('</ul>');
+        inUl = false;
+      }
+      if (!inOl) {
+        out.push('<ol>');
+        inOl = true;
+      }
+      out.push(`<li>${renderInlineMarkdown(escapeHtml(olMatch[1]!))}</li>`);
+      continue;
+    }
+
+    const ulMatch = rawLine.match(/^(\s*)-\s+(.+)$/);
+    if (ulMatch) {
+      const isNested = ulMatch[1]!.length >= 2 && inOl;
+      if (isNested) {
+        out.push(
+          `<li class="nested">${renderInlineMarkdown(escapeHtml(ulMatch[2]!))}</li>`,
+        );
+        continue;
+      }
+      if (inOl) {
+        out.push('</ol>');
+        inOl = false;
+      }
+      if (!inUl) {
+        out.push('<ul>');
+        inUl = true;
+      }
+      out.push(`<li>${renderInlineMarkdown(escapeHtml(ulMatch[2]!))}</li>`);
+      continue;
+    }
+
+    closeLists();
+    out.push(`<p>${renderInlineMarkdown(escapeHtml(trimmed))}</p>`);
+  }
+
+  closeLists();
+  return out.join('\n');
+}
+
 export function renderLegalPage(options: {
   title: string;
   subtitle: string;
@@ -350,7 +442,7 @@ export function renderLegalPage(options: {
   const safeBrandName = escapeHtml(BRANDING.name);
   const safeFooter = escapeHtml(BRANDING.footer);
   const safeVersion = escapeHtml(BRANDING.version);
-  const safeBody = escapeHtml(options.markdown);
+  const renderedBody = renderMarkdownToHtml(options.markdown);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -397,10 +489,27 @@ export function renderLegalPage(options: {
     .head p { color: var(--text-secondary); font-size: 14px; }
     .doc {
       padding: 24px 28px;
-      white-space: pre-wrap;
       font-family: ui-sans-serif, system-ui, sans-serif;
       font-size: 14px;
       color: var(--text-secondary);
+    }
+    .doc h1 { font-size: 20px; color: var(--text-primary); margin: 0 0 12px; }
+    .doc h2 { font-size: 16px; color: var(--text-primary); margin: 22px 0 8px; }
+    .doc h3 { font-size: 14px; color: var(--text-primary); margin: 16px 0 6px; }
+    .doc p { margin: 0 0 10px; }
+    .doc hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 18px 0; }
+    .doc ul, .doc ol { margin: 6px 0 12px 20px; }
+    .doc li { margin: 4px 0; }
+    .doc li.nested { list-style-type: disc; margin-left: 20px; }
+    .doc strong { color: var(--text-primary); font-weight: 600; }
+    .doc code {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: var(--text-primary);
     }
     .footer {
       display: flex;
@@ -421,7 +530,7 @@ export function renderLegalPage(options: {
       <h1>${safeTitle}</h1>
       <p>${safeSubtitle}</p>
     </header>
-    <article class="doc">${safeBody}</article>
+    <article class="doc">${renderedBody}</article>
     <footer class="footer">
       <span>${safeFooter} • <a href="/">Home</a> • <a href="/terms">Terms</a> • <a href="/privacy">Privacy</a></span>
       <span>v${safeVersion}</span>

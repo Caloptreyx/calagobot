@@ -4,10 +4,15 @@ import {
   ButtonStyle,
   ChannelType,
   SlashCommandBuilder,
+  StringSelectMenuBuilder,
+  StringSelectMenuOptionBuilder,
+  type AnySelectMenuInteraction,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
+  type RepliableInteraction,
 } from 'discord.js';
 import {
+  CalagopusApiError,
   CalagopusClient,
   buildCalagobotOidcProviderPayload,
   buildDiscordOAuthProviderPayload,
@@ -29,7 +34,198 @@ import {
   UI_ICONS,
   type V2MessagePayload,
 } from '../ui/v2.js';
-import { audit, code, deferOnce, discordTimestamp, mb, pngAttachment, runCommand } from './_shared.js';
+import {
+  TokenStore,
+  audit,
+  code,
+  deferOnce,
+  discordTimestamp,
+  mb,
+  pngAttachment,
+  runCommand,
+} from './_shared.js';
+
+interface OAuthSetupOptions {
+  providerType: string;
+  name?: string;
+  clientId?: string;
+  clientSecret?: string;
+  apiLinkable: boolean;
+}
+
+const oauthSetupTokens = new TokenStore<OAuthSetupOptions>(10 * 60 * 1000);
+
+async function runOAuthSetup(
+  interaction: RepliableInteraction,
+  ctx: BotContext,
+  tr: Translator,
+  opts: OAuthSetupOptions,
+  panelUrlOverride?: string,
+  editExistingMessage = false,
+): Promise<void> {
+  const access = await authorizeInteraction(interaction, ctx, tr, {
+    capability: 'admin.oauth',
+    panelUrlOverride,
+  });
+  if (!access) return;
+
+  const reply = async (payload: V2MessagePayload) => {
+    if (editExistingMessage) {
+      await interaction.editReply({
+        components: payload.components,
+      } as Parameters<RepliableInteraction['editReply']>[0]);
+    } else {
+      await sendV2Response(interaction, payload);
+    }
+  };
+
+  const { providerType, name, apiLinkable } = opts;
+  const targetName = name ?? (providerType === 'calagobot_oidc' ? BRANDING.name : 'Discord');
+
+  const handleAlreadyExists = async () => {
+    let existingUuid: string | undefined;
+    let existingName = targetName;
+    try {
+      const list = await access.client.admin.listOAuthProviders(1, 50);
+      const match = list.data.find(
+        (p) => p.name.toLowerCase() === targetName.toLowerCase(),
+      );
+      if (match) {
+        existingUuid = match.uuid;
+        existingName = match.name;
+      }
+    } catch {
+      // ignore lookup failure
+    }
+    const buttons: ButtonBuilder[] = [];
+    if (existingUuid && interaction.guildId) {
+      buttons.push(
+        new ButtonBuilder()
+          .setCustomId(encodeCustomId('admin', 'bindoauth', existingUuid))
+          .setLabel(`Bind "${existingName.slice(0, 20)}" to Guild`)
+          .setStyle(ButtonStyle.Primary),
+      );
+    }
+    await reply(
+      buildNoticeCard({
+        title: `⚠️ ${tr('admin.oauthProvidersTitle')}`,
+        body:
+          `An OAuth provider named **${existingName}**${existingUuid ? ` (${code(existingUuid)})` : ''} already exists on ${code(access.panelUrl)}.\n\n` +
+          (existingUuid
+            ? `**Redirect URI:** ${code(`${access.panelUrl}/api/auth/oauth/${existingUuid}`)}\n\n`
+            : '') +
+          `Pass a different \`name\` in \`/admin oauth-setup\` if you want to create another one.`,
+        accentColor: BRANDING.colors.warning,
+        tr,
+        ephemeral: true,
+        buttons,
+      }),
+    );
+  };
+
+  if (providerType === 'calagobot_oidc') {
+    const clientId = opts.clientId ?? `calagobot_${randomToken(8)}`;
+    const clientSecret = opts.clientSecret ?? randomToken(24);
+    const payload = buildCalagobotOidcProviderPayload({
+      publicBaseUrl: ctx.env.PUBLIC_BASE_URL,
+      clientId,
+      clientSecret,
+      name,
+      apiLinkable,
+    });
+    let created;
+    try {
+      created = await access.client.admin.createOAuthProvider(payload);
+    } catch (err) {
+      if (err instanceof CalagopusApiError && err.status === 409) {
+        await handleAlreadyExists();
+        return;
+      }
+      throw err;
+    }
+    const redirectUri = `${access.panelUrl}/api/auth/oauth/${created.uuid}`;
+    await ctx.repos.oidc.createClient({
+      clientId,
+      clientSecretHash: sha256Hex(clientSecret),
+      name: created.name,
+      guildId: interaction.guildId,
+      panelUrl: access.panelUrl,
+      redirectUris: [redirectUri],
+      allowedScopes: ['openid', 'profile', 'email', 'discord.roles'],
+      createdByDiscordId: interaction.user.id,
+    });
+    if (interaction.guildId) {
+      await ctx.repos.guilds.upsert({
+        guildId: interaction.guildId,
+        panelUrl: access.panelUrl,
+        oauthProviderUuid: created.uuid,
+      });
+    }
+    await audit(ctx, interaction, 'admin.oauth.setup_oidc', {
+      panelUrl: access.panelUrl,
+      details: { providerUuid: created.uuid, clientId },
+    });
+    await reply(
+      buildSuccessCard(
+        tr,
+        tr('admin.oauthProvidersTitle'),
+        `${tr('admin.oauthSetupSuccess', { name: created.name, uuid: created.uuid })}\n\n` +
+          `${tr('admin.oauthSetupOidcInfo', { discoveryUrl: `${ctx.env.PUBLIC_BASE_URL}/.well-known/openid-configuration`, clientId })}\n` +
+          `**Redirect URI:** ${code(redirectUri)}\n` +
+          `Next: run \`/acl mapping-add\` to map Discord roles to Calagopus roles/subusers.`,
+        { ephemeral: true },
+      ),
+    );
+    return;
+  }
+
+  const clientId = opts.clientId;
+  if (!clientId) {
+    await reply(
+      buildErrorCard(tr, tr('common.errorTitle'), 'Discord OAuth setup requires `client_id`.', true),
+    );
+    return;
+  }
+  let created;
+  try {
+    created = await access.client.admin.createOAuthProvider(
+      buildDiscordOAuthProviderPayload({
+        clientId,
+        clientSecret: opts.clientSecret ?? null,
+        guildId: interaction.guildId,
+        name,
+        apiLinkable,
+      }),
+    );
+  } catch (err) {
+    if (err instanceof CalagopusApiError && err.status === 409) {
+      await handleAlreadyExists();
+      return;
+    }
+    throw err;
+  }
+  if (interaction.guildId) {
+    await ctx.repos.guilds.upsert({
+      guildId: interaction.guildId,
+      panelUrl: access.panelUrl,
+      oauthProviderUuid: created.uuid,
+    });
+  }
+  const redirectUri = `${access.panelUrl}/api/auth/oauth/${created.uuid}`;
+  await audit(ctx, interaction, 'admin.oauth.setup_discord', {
+    panelUrl: access.panelUrl,
+    details: { providerUuid: created.uuid },
+  });
+  await reply(
+    buildSuccessCard(
+      tr,
+      tr('admin.oauthProvidersTitle'),
+      `${tr('admin.oauthSetupSuccess', { name: created.name, uuid: created.uuid })}\n\n` +
+        `Add this Redirect URI in Discord Developer Portal:\n${code(redirectUri)}`,
+      { ephemeral: true },
+    ),
+  );
+}
 
 export interface NodeMonitorRenderOptions {
   panel?: PersistentPanelRecord;
@@ -575,102 +771,48 @@ export const adminCommand: CommandModule = {
 
       if (sub === 'oauth-setup') {
         await deferOnce(interaction, true);
-        const access = await authorizeInteraction(interaction, ctx, tr, {
-          capability: 'admin.oauth',
-        });
-        if (!access) return;
+        const opts: OAuthSetupOptions = {
+          providerType: interaction.options.getString('provider_type', true),
+          name: interaction.options.getString('name') ?? undefined,
+          clientId: interaction.options.getString('client_id') ?? undefined,
+          clientSecret: interaction.options.getString('client_secret') ?? undefined,
+          apiLinkable: interaction.options.getBoolean('api_linkable') ?? false,
+        };
 
-        const providerType = interaction.options.getString('provider_type', true);
-        const name = interaction.options.getString('name') ?? undefined;
-        const apiLinkable = interaction.options.getBoolean('api_linkable') ?? false;
+        const accounts = await ctx.repos.userAccounts.listByDiscordUser(interaction.user.id);
+        const adminAccounts = accounts.filter((a) => a.adminPermissions.length > 0);
 
-        if (providerType === 'calagobot_oidc') {
-          const clientId = interaction.options.getString('client_id') ?? `calagobot_${randomToken(8)}`;
-          const clientSecret = interaction.options.getString('client_secret') ?? randomToken(24);
-          const payload = buildCalagobotOidcProviderPayload({
-            publicBaseUrl: ctx.env.PUBLIC_BASE_URL,
-            clientId,
-            clientSecret,
-            name,
-            apiLinkable,
-          });
-          const created = await access.client.admin.createOAuthProvider(payload);
-          const redirectUri = `${access.panelUrl}/api/auth/oauth/${created.uuid}`;
-          await ctx.repos.oidc.createClient({
-            clientId,
-            clientSecretHash: sha256Hex(clientSecret),
-            name: created.name,
-            guildId: interaction.guildId,
-            panelUrl: access.panelUrl,
-            redirectUris: [redirectUri],
-            createdByDiscordId: interaction.user.id,
-          });
-          if (interaction.guildId) {
-            await ctx.repos.guilds.upsert({
-              guildId: interaction.guildId,
-              panelUrl: access.panelUrl,
-              oauthProviderUuid: created.uuid,
-            });
-          }
-          await audit(ctx, interaction, 'admin.oauth.setup_oidc', {
-            panelUrl: access.panelUrl,
-            details: { providerUuid: created.uuid, clientId },
-          });
-          await sendV2Response(
-            interaction,
-            buildSuccessCard(
-              tr,
-              tr('admin.oauthProvidersTitle'),
-              `${tr('admin.oauthSetupSuccess', { uuid: created.uuid })}\n\n` +
-                `${tr('admin.oauthSetupOidcInfo', { url: `${ctx.env.PUBLIC_BASE_URL}/.well-known/openid-configuration` })}\n` +
-                `**Redirect URI:** ${code(redirectUri)}\n` +
-                `Next: run \`/acl mapping-add\` to map Discord roles to Calagopus roles/subusers.`,
-              { ephemeral: true },
-            ),
-          );
+        if (adminAccounts.length > 1) {
+          const tok = oauthSetupTokens.put(opts);
+          const container = createCardContainer(BRANDING.colors.primary)
+            .addTextDisplayComponents((t) =>
+              t.setContent(
+                `## ${UI_ICONS.oauth} ${tr('admin.oauthProvidersTitle')}\n` +
+                  `You have admin permissions on **${adminAccounts.length}** panels. Choose which panel to configure:`,
+              ),
+            )
+            .addActionRowComponents(
+              new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+                new StringSelectMenuBuilder()
+                  .setCustomId(encodeCustomId('admin', 'oauthpick', tok))
+                  .setPlaceholder('Choose a panel...')
+                  .addOptions(
+                    adminAccounts.slice(0, 25).map((a) =>
+                      new StringSelectMenuOptionBuilder()
+                        .setLabel(`${a.calagopusUsername ?? 'Admin'}`.slice(0, 100))
+                        .setDescription(a.panelUrl.slice(0, 100))
+                        .setEmoji(UI_ICONS.admin)
+                        .setValue(a.id),
+                    ),
+                  ),
+              ),
+            );
+          addCardFooter(container, tr);
+          await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
           return;
         }
 
-        const clientId = interaction.options.getString('client_id');
-        if (!clientId) {
-          await sendV2Response(
-            interaction,
-            buildErrorCard(tr, tr('common.errorTitle'), 'Discord OAuth setup requires `client_id`.', true),
-          );
-          return;
-        }
-        const clientSecret = interaction.options.getString('client_secret');
-        const created = await access.client.admin.createOAuthProvider(
-          buildDiscordOAuthProviderPayload({
-            clientId,
-            clientSecret,
-            guildId: interaction.guildId,
-            name,
-            apiLinkable,
-          }),
-        );
-        if (interaction.guildId) {
-          await ctx.repos.guilds.upsert({
-            guildId: interaction.guildId,
-            panelUrl: access.panelUrl,
-            oauthProviderUuid: created.uuid,
-          });
-        }
-        const redirectUri = `${access.panelUrl}/api/auth/oauth/${created.uuid}`;
-        await audit(ctx, interaction, 'admin.oauth.setup_discord', {
-          panelUrl: access.panelUrl,
-          details: { providerUuid: created.uuid },
-        });
-        await sendV2Response(
-          interaction,
-          buildSuccessCard(
-            tr,
-            tr('admin.oauthProvidersTitle'),
-            `${tr('admin.oauthSetupSuccess', { uuid: created.uuid })}\n\n` +
-              `Add this Redirect URI in Discord Developer Portal:\n${code(redirectUri)}`,
-            { ephemeral: true },
-          ),
-        );
+        await runOAuthSetup(interaction, ctx, tr, opts, adminAccounts[0]?.panelUrl);
         return;
       }
 
@@ -754,6 +896,37 @@ export const adminCommand: CommandModule = {
           attachments: [],
         } as Parameters<ButtonInteraction['editReply']>[0]);
       }
+    });
+  },
+
+  async handleSelect(
+    interaction: AnySelectMenuInteraction,
+    decoded: DecodedCustomId,
+    ctx: BotContext,
+  ): Promise<void> {
+    if (!interaction.isStringSelectMenu() || decoded.action !== 'oauthpick') return;
+    await runCommand(interaction, ctx, async (tr) => {
+      const tok = decoded.args[0];
+      const opts = tok ? oauthSetupTokens.get(tok) : null;
+      const accountId = interaction.values[0];
+      if (!opts || !accountId) {
+        await sendV2Response(
+          interaction,
+          buildErrorCard(tr, tr('common.errorTitle'), 'Setup session expired. Run `/admin oauth-setup` again.', true),
+        );
+        return;
+      }
+      const accounts = await ctx.repos.userAccounts.listByDiscordUser(interaction.user.id);
+      const target = accounts.find((a) => a.id === accountId);
+      if (!target) {
+        await sendV2Response(
+          interaction,
+          buildErrorCard(tr, tr('auth.notLinkedTitle'), tr('auth.notLinkedDesc'), true),
+        );
+        return;
+      }
+      await interaction.deferUpdate();
+      await runOAuthSetup(interaction, ctx, tr, opts, target.panelUrl, true);
     });
   },
 };

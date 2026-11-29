@@ -18,6 +18,7 @@ import { resumeActiveConsolesOnBoot } from './discord/commands/console.js';
 import { buildServerControlPayload } from './discord/commands/server.js';
 import type { BotContext } from './discord/context.js';
 import { registerDiscordHandlers } from './discord/router.js';
+import { syncSlashCommands } from './discord/deploy-commands.js';
 import { buildNoticeCard } from './discord/ui/v2.js';
 import { startHttpServer } from './http/server.js';
 import { getTranslator } from './i18n/index.js';
@@ -52,7 +53,7 @@ function printStartupBanner(): void {
       `  ${c(cyan, '●')} ${c(bold, 'Version')} : ${c(yellow, BRANDING.version)}\n` +
       `  ${c(cyan, '●')} ${c(bold, 'Author')}  : ${c(white, BRANDING.author)}\n` +
       `  ${c(cyan, '●')} ${c(bold, 'Source')}  : ${c(blue, 'https://github.com/Caloptreyx/calagobot')}\n` +
-      `  ${c(cyan, '●')} ${c(bold, 'License')} : ${c(gray, 'AGPL-3.0')}\n` +
+      `  ${c(cyan, '●')} ${c(bold, 'License')} : ${c(gray, 'MIT')}\n` +
       `  ${c(gray, '───────────────────────────────────────────────────')}\n`,
   );
 }
@@ -322,6 +323,9 @@ async function main(): Promise<void> {
       status: 'online',
     });
     panelRefresher.start();
+    await syncSlashCommands({ env }).catch((err) => {
+      log.warn('Auto-syncing slash commands failed', { err });
+    });
     await resumeActiveConsolesOnBoot(ctx);
   });
 

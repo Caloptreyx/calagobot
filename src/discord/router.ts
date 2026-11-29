@@ -83,19 +83,19 @@ export async function sendGuildWelcome(guild: Guild, ctx: BotContext): Promise<v
   const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
       t.setContent(
-        `## ${UI_ICONS.console} Thanks for adding ${BRANDING.name}!\n` +
-          `Manage your Calagopus game servers, live consoles, files, backups & more right from Discord.`,
+        `## ${UI_ICONS.console} ${tr('help.guildWelcomeTitle', { name: BRANDING.name })}\n` +
+          tr('help.guildWelcomeDesc'),
       ),
     )
     .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
     .addTextDisplayComponents((t) =>
       t.setContent(
         [
-          `${UI_ICONS.settings} **Quick Setup**`,
-          `1. **Panel URL (Admins):** Run \`/config panel\` to set this server's Calagopus panel${defaultPanel ? ` (currently defaults to \`${defaultPanel}\`)` : ''}.`,
-          `2. **Connect Account:** Run \`/account login\` to link your panel account via 1-click browser login.`,
-          `3. **Manage Servers:** Use \`/server list\`, \`/server control\`, or \`/console open\` to control your servers.`,
-          `4. **Optional:** Configure \`/config audit-channel\`, \`/config language\`, or \`/acl grant\` for role permissions.`,
+          `${UI_ICONS.settings} **${tr('help.guildWelcomeSetup')}**`,
+          `${tr('help.guildWelcomeStep1')}${defaultPanel ? ` (\`${defaultPanel}\`)` : ''}`,
+          tr('help.guildWelcomeStep2'),
+          tr('help.guildWelcomeStep3'),
+          tr('help.guildWelcomeStep4'),
         ].join('\n'),
       ),
     )
@@ -104,17 +104,17 @@ export async function sendGuildWelcome(guild: Guild, ctx: BotContext): Promise<v
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
-          .setLabel('GitHub')
+          .setLabel(tr('help.btnGitHub'))
           .setEmoji(UI_ICONS.oauth)
           .setURL(GITHUB_REPO_URL),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
-          .setLabel('Terms')
+          .setLabel(tr('help.btnTerms'))
           .setEmoji(UI_ICONS.file)
           .setURL(`${ctx.env.PUBLIC_BASE_URL}/tos`),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
-          .setLabel('Privacy')
+          .setLabel(tr('help.btnPrivacy'))
           .setEmoji(UI_ICONS.lock)
           .setURL(`${ctx.env.PUBLIC_BASE_URL}/privacy`),
       ),

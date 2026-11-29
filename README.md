@@ -31,4 +31,4 @@ npm run render:preview
 
 ## License
 
-GNU Affero General Public License v3.0 (`AGPL-3.0-only`) — Copyright (c) 2026 Caloptreyx. See [LICENSE](LICENSE).
+MIT License (`MIT`) — Copyright (c) 2026 Caloptreyx. See [LICENSE](LICENSE).
