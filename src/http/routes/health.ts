@@ -1,15 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { serveStatic } from '@hono/node-server/serve-static';
 import type { Context, Hono } from 'hono';
 import { BRANDING } from '../../config/branding.js';
-import {
-  HTML_SECURITY_HEADERS,
-  type StatusPageDetail,
-  renderLegalPage,
-  renderStatusPage,
-} from '../views/layout.js';
+import { LANDING_ORIGIN, renderLandingPage } from '../views/landing.js';
+import { HTML_SECURITY_HEADERS, renderLegalPage } from '../views/layout.js';
 
 const TERMS_DIR = fileURLToPath(new URL('../../../terms/', import.meta.url));
+const LANDING_DIR = fileURLToPath(new URL('../../../assets/landing/', import.meta.url));
 
 function readLegalDoc(filename: string, fallback: string): string {
   const path = `${TERMS_DIR}${filename}`;
@@ -23,6 +21,7 @@ function readLegalDoc(filename: string, fallback: string): string {
 
 export interface HealthRoutesOptions {
   publicBaseUrl: string;
+  discordClientId?: string;
   oidcEnabled?: boolean;
   startedAt?: number;
 }
@@ -48,33 +47,15 @@ export function registerHealthRoutes(app: Hono, options: HealthRoutesOptions): v
     });
   });
 
+  for (const name of ['control', 'history', 'console']) {
+    app.get(`/landing/${name}.png`, serveStatic({ root: LANDING_DIR, path: `${name}.png` }));
+  }
+
   app.get('/', (c) => {
-    const details: StatusPageDetail[] = [
-      { label: 'Service', value: `${BRANDING.name} v${BRANDING.version}` },
-      { label: 'Author', value: BRANDING.author },
-      { label: 'Health Endpoint', value: `${baseUrl}/healthz` },
-      { label: 'Auth Callback', value: `${baseUrl}/auth/callback` },
-    ];
-
-    if (oidcEnabled) {
-      details.push({
-        label: 'OIDC Discovery',
-        value: `${baseUrl}/.well-known/openid-configuration`,
-      });
-      details.push({
-        label: 'JWKS Endpoint',
-        value: `${baseUrl}/.well-known/jwks.json`,
-      });
+    if (new URL(c.req.url).hostname !== new URL(LANDING_ORIGIN).hostname) {
+      return c.redirect(`${LANDING_ORIGIN}/`, 302);
     }
-
-    const html = renderStatusPage({
-      title: `${BRANDING.name} Gateway`,
-      subtitle: `${BRANDING.tagline}. Auth callback and service endpoints are operational.`,
-      status: 'info',
-      details,
-      actionNote: 'Run /account login inside Discord to connect your Calagopus panel account.',
-    });
-
+    const html = renderLandingPage(baseUrl, options.discordClientId, oidcEnabled);
     for (const [header, value] of Object.entries(HTML_SECURITY_HEADERS)) {
       c.header(header, value);
     }

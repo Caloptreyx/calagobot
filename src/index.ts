@@ -230,6 +230,7 @@ async function main(): Promise<void> {
     host: env.HTTP_HOST,
     port: env.HTTP_PORT,
     logger: log,
+    discordClientId: env.DISCORD_CLIENT_ID,
     discordOAuthClientId: env.DISCORD_OAUTH_CLIENT_ID,
     discordOAuthClientSecret: env.DISCORD_OAUTH_CLIENT_SECRET,
     startedAt,

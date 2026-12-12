@@ -101,12 +101,41 @@ describe('HTTP Gateway, Auth Callbacks & OIDC Provider', () => {
   });
 
   describe('Health, Landing Page & Layout XSS safety', () => {
-    it('serves /healthz JSON and branded / status HTML with OIDC discovery URL', async () => {
+    it('redirects gateway roots to the website without forwarding query parameters', async () => {
+      const app = createHttpApp({
+        repos: db.repos,
+        encryptionKey: ENCRYPTION_KEY,
+        publicBaseUrl: PUBLIC_BASE_URL,
+      });
+      for (const host of ['localhost', 'gateway.example.org', 'bot.caloptreyx.com.example.org']) {
+        const res = await app.request(`https://${host}/?state=private`);
+        expect(res.status).toBe(302);
+        expect(res.headers.get('location')).toBe('https://bot.caloptreyx.com/');
+      }
+    });
+
+    it('serves only the three public command previews', async () => {
+      const app = createHttpApp({
+        repos: db.repos,
+        encryptionKey: ENCRYPTION_KEY,
+        publicBaseUrl: PUBLIC_BASE_URL,
+      });
+      for (const name of ['control', 'history', 'console']) {
+        const res = await app.request(`/landing/${name}.png`);
+        expect(res.headers.get('content-type')).toBe('image/png');
+        expect(new Uint8Array(await res.arrayBuffer()).slice(0, 4)).toEqual(new Uint8Array([137, 80, 78, 71]));
+      }
+      expect((await app.request('/landing/profile.png')).status).toBe(404);
+    });
+
+    it('serves /healthz JSON and a branded landing page with OIDC discovery URL', async () => {
       const startedAt = Date.now() - 42_500;
       const app = createHttpApp({
         repos: db.repos,
         encryptionKey: ENCRYPTION_KEY,
         publicBaseUrl: `${PUBLIC_BASE_URL}/`,
+        discordClientId: '123456789012345678',
+        discordOAuthClientId: '987654321098765432',
         logger: makeSilentLogger(),
         startedAt,
       });
@@ -126,13 +155,17 @@ describe('HTTP Gateway, Auth Callbacks & OIDC Provider', () => {
       expect(healthJson.version).toBe(BRANDING.version);
       expect(healthJson.uptimeSec).toBeGreaterThanOrEqual(42);
 
-      const rootRes = await app.request('/');
+      const rootRes = await app.request('https://bot.caloptreyx.com/');
       expect(rootRes.status).toBe(200);
       expect(rootRes.headers.get('content-type')).toContain('text/html');
       expect(rootRes.headers.get('content-security-policy')).toContain("default-src 'none'");
       expect(rootRes.headers.get('x-frame-options')).toBe('DENY');
 
       const rootHtml = await rootRes.text();
+      // Discord's default install link lets visitors choose a user or guild install.
+      expect(rootHtml).toContain('href="https://discord.com/oauth2/authorize?client_id=123456789012345678"');
+      expect(rootHtml).toContain('rel="canonical" href="https://bot.caloptreyx.com/"');
+      expect(rootHtml).toContain('https://github.com/Caloptreyx/calagobot#quick-start');
       expect(rootHtml).toContain(BRANDING.footer);
       expect(rootHtml).toContain('#0B0F17');
       expect(rootHtml).toContain(`${PUBLIC_BASE_URL}/.well-known/openid-configuration`);
@@ -146,7 +179,10 @@ describe('HTTP Gateway, Auth Callbacks & OIDC Provider', () => {
         oidcEnabled: false,
         logger: makeSilentLogger(),
       });
-      const noOidcHtml = await (await noOidcApp.request('/')).text();
+      const noOidcRes = await noOidcApp.request('http://bot.caloptreyx.com/');
+      expect(noOidcRes.status).toBe(200);
+      const noOidcHtml = await noOidcRes.text();
+      expect(noOidcHtml).not.toContain('authorize?client_id=');
       expect(noOidcHtml).not.toContain('/.well-known/openid-configuration');
       expect((await noOidcApp.request('/.well-known/openid-configuration')).status).toBe(404);
 

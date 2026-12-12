@@ -21,6 +21,12 @@ npm run deploy-commands
 npm run dev
 ```
 
+## Website
+
+The gateway redirects `/` to [bot.caloptreyx.com](https://bot.caloptreyx.com/). On that hostname it serves the landing page directly. Preserve the original `Host` header when reverse proxying to Hono to avoid a redirect loop. Keep `PUBLIC_BASE_URL` set to the gateway’s public URL for callbacks and OIDC discovery.
+
+To preview locally, run `curl -H 'Host: bot.caloptreyx.com' http://localhost:3000/` or map `bot.caloptreyx.com` to your local server in a development browser. Use `/healthz` for health checks.
+
 ## Verification
 
 ```bash

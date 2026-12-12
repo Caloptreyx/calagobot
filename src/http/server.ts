@@ -23,6 +23,7 @@ export interface HttpServerDeps {
   calagopusVerifier?: CalagopusAuthVerifier;
   onAuthCompleted?: OnAuthCompletedCallback;
   oidcEnabled?: boolean;
+  discordClientId?: string;
   discordOAuthClientId?: string;
   discordOAuthClientSecret?: string;
   discordOAuthAdapter?: DiscordOAuthAdapter;
@@ -61,6 +62,7 @@ export function createHttpApp(deps: HttpServerDeps): Hono {
 
   registerHealthRoutes(app, {
     publicBaseUrl: deps.publicBaseUrl,
+    discordClientId: deps.discordClientId,
     oidcEnabled,
     startedAt: deps.startedAt,
   });
