@@ -23,6 +23,17 @@ npm run dev
 
 ## Website
 
+For a standalone ServerOS Hono deployment, build with `npm ci` and `npm run build`, then run `npm start` with these service environment variables:
+
+```env
+APP_MODE=website
+PORT=3000
+BOT_GATEWAY_URL=https://bot.goon.codes
+DISCORD_CLIENT_ID=1576320850347692112
+```
+
+Use `/healthz` (HTTP 200) for readiness. No bot token or database is needed. If you can override the start command, `npm run start:website` works without `APP_MODE`. Otherwise `npm start` defaults to the Discord bot.
+
 The gateway redirects `/` to [bot.caloptreyx.com](https://bot.caloptreyx.com/). On that hostname it serves the landing page directly. Preserve the original `Host` header when reverse proxying to Hono to avoid a redirect loop. Keep `PUBLIC_BASE_URL` set to the gateway’s public URL for callbacks and OIDC discovery.
 
 To preview locally, run `curl -H 'Host: bot.caloptreyx.com' http://localhost:3000/` or map `bot.caloptreyx.com` to your local server in a development browser. Use `/healthz` for health checks.
