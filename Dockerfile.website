@@ -1,0 +1,15 @@
+FROM node:24-slim
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev --ignore-scripts
+COPY src ./src
+COPY locales ./locales
+COPY assets/landing ./assets/landing
+COPY terms ./terms
+COPY server.ts tsconfig.json LICENSE ./
+ENV NODE_ENV=production \
+    BOT_GATEWAY_URL=https://bot.goon.codes \
+    DISCORD_CLIENT_ID=1576320850347692112
+USER node
+EXPOSE 3000
+CMD ["node", "--import", "tsx", "--input-type=module", "-e", "import { serve } from '@hono/node-server'; import app from './server.ts'; serve({ fetch: app.fetch, port: 3000 })"]
