@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from '@hono/node-server/serve-static';
 import type { Context, Hono } from 'hono';
@@ -23,14 +24,20 @@ function website(c: Context, html: string) {
   return c.html(html, 200);
 }
 
-function readLegalDoc(filename: string, fallback: string): string {
-  const path = `${TERMS_DIR}${filename}`;
-  if (!existsSync(path)) return fallback;
-  try {
-    return readFileSync(path, 'utf8');
-  } catch {
-    return fallback;
+function readLegalDoc(filename: 'TOS.md' | 'PRIVACY.md', fallback: string): string {
+  const candidates =
+    filename === 'TOS.md'
+      ? [resolve(TERMS_DIR, 'TOS.md'), resolve(process.cwd(), 'terms/TOS.md')]
+      : [resolve(TERMS_DIR, 'PRIVACY.md'), resolve(process.cwd(), 'terms/PRIVACY.md')];
+  for (const path of candidates) {
+    if (!existsSync(path)) continue;
+    try {
+      return readFileSync(path, 'utf8');
+    } catch {
+      continue;
+    }
   }
+  return fallback;
 }
 
 export interface HealthRoutesOptions {
@@ -38,6 +45,8 @@ export interface HealthRoutesOptions {
   discordClientId?: string;
   discordStatus?: () => { ready: boolean; guilds: number; latencyMs: number };
   oidcEnabled?: boolean;
+  canonicalRedirect?: boolean;
+  remoteStatusUrl?: string;
   startedAt?: number;
 }
 
@@ -64,6 +73,8 @@ export function registerHealthRoutes(app: Hono, options: HealthRoutesOptions): v
   const startedAt = options.startedAt ?? Date.now();
   const baseUrl = normalizeBaseUrl(options.publicBaseUrl);
   const oidcEnabled = options.oidcEnabled ?? true;
+  const canonicalRedirect = options.canonicalRedirect ?? true;
+  const remoteStatusBase = parseGatewayUrl(options.remoteStatusUrl);
   const uptime = () => Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
 
   function stats(): SiteStats {
@@ -77,10 +88,31 @@ export function registerHealthRoutes(app: Hono, options: HealthRoutesOptions): v
     };
   }
 
-  app.get('/status.json', (c) => {
+  async function resolveStats(): Promise<SiteStats> {
+    if (options.discordStatus || !remoteStatusBase) return stats();
+    try {
+      const response = await fetch(`${remoteStatusBase}/status.json`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(1500),
+      });
+      if (!response.ok) return stats();
+      const data = (await response.json()) as Partial<SiteStats>;
+      return {
+        ready: typeof data.ready === 'boolean' || data.ready === null ? data.ready : null,
+        guilds: typeof data.guilds === 'number' ? data.guilds : null,
+        latencyMs: typeof data.latencyMs === 'number' ? Math.round(data.latencyMs) : null,
+        uptimeSec: typeof data.uptimeSec === 'number' ? Math.max(0, Math.floor(data.uptimeSec)) : uptime(),
+        commands: typeof data.commands === 'number' ? data.commands : siteCommands.length,
+      };
+    } catch {
+      return stats();
+    }
+  }
+
+  app.get('/status.json', async (c) => {
     c.header('Cache-Control', 'no-store');
     c.header('Access-Control-Allow-Origin', '*');
-    return c.json(stats());
+    return c.json(await resolveStats());
   });
 
   app.get('/healthz', (c) => {
@@ -102,9 +134,9 @@ export function registerHealthRoutes(app: Hono, options: HealthRoutesOptions): v
     app.get(`/landing/${file}`, serveStatic({ root: LANDING_DIR, path: file }));
   }
 
-  app.get('/', (c) => {
+  app.get('/', async (c) => {
     const landingHost = new URL(LANDING_ORIGIN).hostname;
-    if (new URL(c.req.url).hostname !== landingHost) {
+    if (canonicalRedirect && new URL(c.req.url).hostname !== landingHost) {
       const configuredGateway = parseGatewayUrl(baseUrl);
       const target =
         configuredGateway && new URL(configuredGateway).hostname !== landingHost
@@ -114,7 +146,8 @@ export function registerHealthRoutes(app: Hono, options: HealthRoutesOptions): v
     }
     const queryGateway = parseGatewayUrl(c.req.query('gateway'));
     const gateway = queryGateway ?? baseUrl;
-    return website(c, renderLandingPage(gateway, options.discordClientId, oidcEnabled, stats(), queryGateway));
+    const siteStats = queryGateway ? undefined : await resolveStats();
+    return website(c, renderLandingPage(gateway, options.discordClientId, oidcEnabled, siteStats, queryGateway));
   });
 
   const directory = renderCommands(siteCommands);

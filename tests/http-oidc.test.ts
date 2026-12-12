@@ -314,6 +314,39 @@ describe('HTTP Gateway, Auth Callbacks & OIDC Provider', () => {
       });
     });
 
+    it('serves the standalone website entrypoint directly on any host and proxies remote bot status', async () => {
+      const fetchMock = vi.fn(async () =>
+        new Response(JSON.stringify({ ready: true, guilds: 4, latencyMs: 31, uptimeSec: 120, commands: 81 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      try {
+        process.env.PUBLIC_BASE_URL = 'https://bot.goon.codes';
+        const { default: siteApp } = await import('../server.js');
+        const res = await siteApp.request('https://calagobot.vercel.app/');
+        expect(res.status).toBe(200);
+        const html = await res.text();
+        expect(html).toContain('Manage your Calagopus servers from Discord.');
+        expect(html).toContain('href="https://bot.goon.codes/.well-known/openid-configuration"');
+        expect(html).toContain('31 ms');
+        expect(fetchMock).toHaveBeenCalledWith(
+          'https://bot.goon.codes/status.json',
+          expect.objectContaining({ headers: { Accept: 'application/json' } }),
+        );
+        expect(await (await siteApp.request('https://calagobot.vercel.app/status.json')).json()).toMatchObject({
+          ready: true,
+          guilds: 4,
+          latencyMs: 31,
+        });
+        expect((await siteApp.request('https://calagobot.vercel.app/terms')).status).toBe(200);
+      } finally {
+        vi.unstubAllGlobals();
+        delete process.env.PUBLIC_BASE_URL;
+      }
+    });
+
     it.each([
       ['/terms', '/terms', 'Terms of Service', 7],
       ['/tos', '/terms', 'Terms of Service', 7],

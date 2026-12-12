@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "hono",
+  "buildCommand": "mkdir -p public && rm -rf public/landing && cp -r assets/landing public/landing"
+}

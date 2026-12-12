@@ -10,3 +10,5 @@ coverage/
 preview-renders/
 api-1(1).yaml
 .DS_Store
+public/
+.vercel/
