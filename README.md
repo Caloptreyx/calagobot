@@ -27,6 +27,8 @@ The gateway redirects `/` to [bot.caloptreyx.com](https://bot.caloptreyx.com/). 
 
 To preview locally, run `curl -H 'Host: bot.caloptreyx.com' http://localhost:3000/` or map `bot.caloptreyx.com` to your local server in a development browser. Use `/healthz` for health checks.
 
+Edit [the terms](terms/TOS.md) or [the privacy policy](terms/PRIVACY.md) to update `/terms` (also `/tos`) and `/privacy`. Numbered `##` headings populate each page’s table of contents.
+
 ## Verification
 
 ```bash
@@ -38,3 +40,5 @@ npm run render:preview
 ## License
 
 MIT License (`MIT`) — Copyright (c) 2026 Caloptreyx. See [LICENSE](LICENSE).
+
+The website adapts designs.here components under the [designs.here licence](https://designs.here/licence/), not the repository’s MIT grant.

@@ -16,6 +16,7 @@ import {
 } from '../src/http/routes/oidc-provider.js';
 import { createHttpApp } from '../src/http/server.js';
 import { renderStatusPage } from '../src/http/views/layout.js';
+import { renderLegalPage } from '../src/http/views/legal.js';
 import {
   createSignedState,
   decryptSecret,
@@ -101,7 +102,7 @@ describe('HTTP Gateway, Auth Callbacks & OIDC Provider', () => {
   });
 
   describe('Health, Landing Page & Layout XSS safety', () => {
-    it('redirects gateway roots to the website without forwarding query parameters', async () => {
+    it('redirects gateway roots to the website with gateway URL (http/ports) without forwarding incoming query parameters', async () => {
       const app = createHttpApp({
         repos: db.repos,
         encryptionKey: ENCRYPTION_KEY,
@@ -110,8 +111,67 @@ describe('HTTP Gateway, Auth Callbacks & OIDC Provider', () => {
       for (const host of ['localhost', 'gateway.example.org', 'bot.caloptreyx.com.example.org']) {
         const res = await app.request(`https://${host}/?state=private`);
         expect(res.status).toBe(302);
-        expect(res.headers.get('location')).toBe('https://bot.caloptreyx.com/');
+        expect(res.headers.get('location')).toBe(
+          `https://bot.caloptreyx.com/?gateway=${encodeURIComponent(PUBLIC_BASE_URL)}`,
+        );
       }
+
+      const localApp = createHttpApp({
+        repos: db.repos,
+        encryptionKey: ENCRYPTION_KEY,
+        publicBaseUrl: 'http://localhost:3001/',
+      });
+      const localRes = await localApp.request('http://127.0.0.1:3001/');
+      expect(localRes.status).toBe(302);
+      expect(localRes.headers.get('location')).toBe(
+        `https://bot.caloptreyx.com/?gateway=${encodeURIComponent('http://localhost:3001')}`,
+      );
+
+      const canonicalApp = createHttpApp({
+        repos: db.repos,
+        encryptionKey: ENCRYPTION_KEY,
+        publicBaseUrl: 'https://bot.caloptreyx.com',
+      });
+      const canonicalRedirect = await canonicalApp.request('https://localhost/?state=private');
+      expect(canonicalRedirect.status).toBe(302);
+      expect(canonicalRedirect.headers.get('location')).toBe('https://bot.caloptreyx.com/');
+    });
+
+    it('rewrites gateway endpoint links when ?gateway= is valid (http/ports) and ignores unsafe values', async () => {
+      const app = createHttpApp({
+        repos: db.repos,
+        encryptionKey: ENCRYPTION_KEY,
+        publicBaseUrl: PUBLIC_BASE_URL,
+      });
+      for (const target of ['http://localhost:3001', 'https://gw.example.org:8443']) {
+        const homeRes = await app.request(
+          `https://bot.caloptreyx.com/?gateway=${encodeURIComponent(`${target}/`)}`,
+        );
+        expect(homeRes.headers.get('content-security-policy')).toContain("connect-src 'self' https: http:");
+        const homeHtml = await homeRes.text();
+        expect(homeHtml).toContain(`href="${target}/.well-known/openid-configuration"`);
+        expect(homeHtml).toContain(`href="${target}/healthz"`);
+        expect(homeHtml).toContain(`data-gateway-label>${target}</code>`);
+        expect(homeHtml).toContain('data-gateway-reset');
+        expect(homeHtml).not.toMatch(/<div class="gateway-bar"[^>]*hidden/);
+        expect(homeHtml).toContain('data-stat="ready"');
+
+        const docsHtml = await (
+          await app.request(`https://bot.caloptreyx.com/docs?gateway=${encodeURIComponent(target)}`)
+        ).text();
+        expect(docsHtml).toContain(`href="${target}/.well-known/openid-configuration"`);
+        expect(docsHtml).toContain(`href="${target}/healthz"`);
+        expect(docsHtml).toContain(`${target}/oauth/discord/callback`);
+        expect(docsHtml).toContain(`data-gateway-label>${target}</code>`);
+        expect(docsHtml).not.toMatch(/<div class="gateway-bar"[^>]*hidden/);
+      }
+
+      const unsafeHtml = await (
+        await app.request('https://bot.caloptreyx.com/?gateway=javascript%3Aalert(1)')
+      ).text();
+      expect(unsafeHtml).not.toContain('javascript:alert');
+      expect(unsafeHtml).toContain(`href="${PUBLIC_BASE_URL}/.well-known/openid-configuration"`);
+      expect(unsafeHtml).toMatch(/<div class="gateway-bar"[^>]*hidden/);
     });
 
     it('serves only the three public command previews', async () => {
@@ -166,10 +226,22 @@ describe('HTTP Gateway, Auth Callbacks & OIDC Provider', () => {
       expect(rootHtml).toContain('href="https://discord.com/oauth2/authorize?client_id=123456789012345678"');
       expect(rootHtml).toContain('rel="canonical" href="https://bot.caloptreyx.com/"');
       expect(rootHtml).toContain('https://github.com/Caloptreyx/calagobot#quick-start');
+      expect(rootHtml).toContain('href="/terms"');
+      expect(rootHtml).toContain('href="/privacy"');
       expect(rootHtml).toContain(BRANDING.footer);
-      expect(rootHtml).toContain('#0B0F17');
+      expect(rootHtml).toContain('#0f6b63');
       expect(rootHtml).toContain(`${PUBLIC_BASE_URL}/.well-known/openid-configuration`);
-      expect(rootHtml).not.toContain('<script');
+      expect(rootHtml).toContain('src="/landing/site.js"');
+      expect(rootHtml).toContain('.dh-hero-nav.is-overlay { position: fixed;');
+      expect(rootRes.headers.get('content-security-policy')).toContain("script-src 'self'");
+      for (const page of ['commands', 'docs', 'security']) {
+        expect(rootHtml).toContain(`href="/${page}"`);
+      }
+      expect(rootHtml).toContain('What Calagobot manages');
+      expect(rootHtml).toContain('Command categories');
+      expect(rootHtml).toContain('Self-host Calagobot');
+      expect(rootHtml).not.toContain('/playground');
+      expect(rootHtml).not.toContain('dh-closing');
 
       // When OIDC is disabled, landing page hides OIDC discovery URL
       const noOidcApp = createHttpApp({
@@ -177,22 +249,109 @@ describe('HTTP Gateway, Auth Callbacks & OIDC Provider', () => {
         encryptionKey: ENCRYPTION_KEY,
         publicBaseUrl: PUBLIC_BASE_URL,
         oidcEnabled: false,
+        discordOAuthClientId: '987654321098765432',
         logger: makeSilentLogger(),
       });
       const noOidcRes = await noOidcApp.request('http://bot.caloptreyx.com/');
       expect(noOidcRes.status).toBe(200);
       const noOidcHtml = await noOidcRes.text();
       expect(noOidcHtml).not.toContain('authorize?client_id=');
+      expect(noOidcHtml).toContain('Self-host');
       expect(noOidcHtml).not.toContain('/.well-known/openid-configuration');
       expect((await noOidcApp.request('/.well-known/openid-configuration')).status).toBe(404);
+    });
 
-      const tosRes = await app.request('/terms');
-      expect(tosRes.status).toBe(200);
-      expect(await tosRes.text()).toContain('Terms of Service');
+    it('serves the real command catalog and guides with local scripts only, and removes the playground', async () => {
+      const app = createHttpApp({
+        repos: db.repos, encryptionKey: ENCRYPTION_KEY, publicBaseUrl: PUBLIC_BASE_URL,
+      });
+      for (const [path, content] of [
+        ['/commands', '/server control'],
+        ['/docs', '/account login'], ['/security', '/account logout'],
+      ] as const) {
+        const res = await app.request(path);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-security-policy')).toContain("script-src 'self'");
+        const html = await res.text();
+        expect(html).toContain(content);
+        expect(html).not.toContain('/playground');
+        expect(html).not.toMatch(/<script(?![^>]*src="\/landing\/)/);
+        if (path === '/commands') {
+          expect(html).toContain('/acl mapping-add');
+          expect(html).toContain('/backups restore');
+          expect(html).toContain('/about');
+        }
+      }
+      expect((await app.request('/playground')).status).toBe(404);
+      expect((await app.request('/landing/playground.js')).status).toBe(404);
+      for (const name of ['site.js', 'commands.js', 'geist.woff2']) {
+        const res = await app.request(`/landing/${name}`);
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toContain(name.endsWith('js') ? 'javascript' : 'font/woff2');
+      }
+      expect((await app.request('/auth/callback')).headers.get('content-security-policy')).not.toContain('script-src');
+    });
 
-      const privacyRes = await app.request('/privacy');
-      expect(privacyRes.status).toBe(200);
-      expect(await privacyRes.text()).toContain('Privacy Policy');
+    it('reports only aggregate Discord status and distinguishes an unavailable connection', async () => {
+      const deps = { repos: db.repos, encryptionKey: ENCRYPTION_KEY, publicBaseUrl: PUBLIC_BASE_URL };
+      const offline = await createHttpApp(deps).request('/status.json');
+      expect(await offline.json()).toMatchObject({ guilds: null, ready: null, latencyMs: null });
+      let ready = true;
+      const app = createHttpApp({
+        ...deps, startedAt: Date.now() - 45000,
+        discordStatus: () => ({ ready, guilds: 2, latencyMs: 42, privateField: 'not public' }),
+      });
+      const response = await app.request('/status.json');
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('access-control-allow-origin')).toBe('*');
+      expect(await response.json()).toEqual({
+        guilds: 2, ready: true, latencyMs: 42,
+        uptimeSec: expect.any(Number), commands: expect.any(Number),
+      });
+      ready = false;
+      expect(await (await app.request('/status.json')).json()).toMatchObject({
+        guilds: null, ready: false, latencyMs: null,
+      });
+    });
+
+    it.each([
+      ['/terms', '/terms', 'Terms of Service', 7],
+      ['/tos', '/terms', 'Terms of Service', 7],
+      ['/privacy', '/privacy', 'Privacy Policy', 6],
+    ] as const)('renders %s with one title and linked sections', async (path, canonical, title, count) => {
+      const app = createHttpApp({
+        repos: db.repos, encryptionKey: ENCRYPTION_KEY, publicBaseUrl: PUBLIC_BASE_URL,
+      });
+      const response = await app.request(path);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-security-policy')).toContain("default-src 'none'");
+      const html = await response.text();
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      expect(html).toContain(title);
+      expect(html).toContain(`rel="canonical" href="https://bot.caloptreyx.com${canonical}"`);
+      expect(html).toContain('November 28, 2026');
+      expect(html).toContain('href="/"');
+      expect(html).toContain('href="/privacy"');
+      expect(html).toContain('href="/terms"');
+      expect(html).not.toContain('Try Calagobot in the playground.');
+      const sections = [...html.matchAll(/<h2 id="(section-\d+)"/g)].map(match => match[1]);
+      expect(new Set(sections).size).toBe(count);
+      for (const id of sections) expect(html).toContain(`href="#${id}"`);
+      if (path === '/privacy') {
+        expect(html).toMatch(/user_accounts<\/code>\)<\/strong>\s*<ul>\s*<li>Your Discord User ID/);
+        expect(html).toMatch(/<\/ul>\s*<\/li>\s*<li><strong>User Preferences/);
+      }
+    });
+
+    it('escapes legal headings, body text and unsafe links', () => {
+      const html = renderLegalPage({
+        title: 'Privacy Policy', path: '/privacy',
+        markdown: '## <script>alert(1)</script>\n<img src=x> [bad](javascript:alert)',
+      });
+      expect(html).toContain('&lt;script&gt;');
+      expect(html).not.toContain('<script>');
+      expect(html).not.toContain('<img src=x>');
+      expect(html).not.toContain('href="javascript:');
     });
 
     it('HTML-escapes all dynamic strings in renderStatusPage to prevent XSS', () => {

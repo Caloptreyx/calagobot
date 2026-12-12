@@ -231,6 +231,11 @@ async function main(): Promise<void> {
     port: env.HTTP_PORT,
     logger: log,
     discordClientId: env.DISCORD_CLIENT_ID,
+    discordStatus: () => ({
+      ready: client.isReady(),
+      guilds: client.guilds.cache.size,
+      latencyMs: client.ws.ping,
+    }),
     discordOAuthClientId: env.DISCORD_OAUTH_CLIENT_ID,
     discordOAuthClientSecret: env.DISCORD_OAUTH_CLIENT_SECRET,
     startedAt,

@@ -7,7 +7,7 @@ import {
   type OnAuthCompletedCallback,
   registerAuthCallbackRoutes,
 } from './routes/auth-callback.js';
-import { registerHealthRoutes } from './routes/health.js';
+import { registerHealthRoutes, type HealthRoutesOptions } from './routes/health.js';
 import {
   type DiscordOAuthAdapter,
   type GetMemberRolesAndGroupsHook,
@@ -15,20 +15,16 @@ import {
 } from './routes/oidc-provider.js';
 import { HTML_SECURITY_HEADERS, renderStatusPage } from './views/layout.js';
 
-export interface HttpServerDeps {
+export interface HttpServerDeps extends HealthRoutesOptions {
   repos: Repositories;
   encryptionKey: string;
-  publicBaseUrl: string;
   logger?: Logger;
   calagopusVerifier?: CalagopusAuthVerifier;
   onAuthCompleted?: OnAuthCompletedCallback;
-  oidcEnabled?: boolean;
-  discordClientId?: string;
   discordOAuthClientId?: string;
   discordOAuthClientSecret?: string;
   discordOAuthAdapter?: DiscordOAuthAdapter;
   getMemberRolesAndGroups?: GetMemberRolesAndGroupsHook;
-  startedAt?: number;
 }
 
 export interface StartedHttpServer {
@@ -63,6 +59,7 @@ export function createHttpApp(deps: HttpServerDeps): Hono {
   registerHealthRoutes(app, {
     publicBaseUrl: deps.publicBaseUrl,
     discordClientId: deps.discordClientId,
+    discordStatus: deps.discordStatus,
     oidcEnabled,
     startedAt: deps.startedAt,
   });
