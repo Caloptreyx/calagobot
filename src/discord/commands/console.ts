@@ -25,6 +25,7 @@ import type {
   PowerAction,
 } from '../../calagopus/index.js';
 import { BRANDING } from '../../config/branding.js';
+import { truncateForDiscord } from '../../i18n/discord-localizations.js';
 import { getTranslator, type Translator } from '../../i18n/index.js';
 import type { ConsoleSessionView } from '../../runtime/console-manager.js';
 import {
@@ -80,23 +81,36 @@ export function buildLiveConsolePayload(
 
   const viewport = formatConsoleViewport(session.lines, 2400);
   const stats = session.latestStats;
+  const currentStateText = session.connected
+    ? stateLabel(tr, session.state)
+    : tr('console.connecting');
   const telemetryLine = stats
-    ? `**${tr('common.cpu')}:** ${code(`${Math.round(stats.cpu_absolute)}%`)} • ` +
-      `**${tr('common.memory')}:** ${code(`${mb(stats.memory_bytes)} / ${mb(stats.memory_limit_bytes)}`)} • ` +
+    ? `**${tr('common.status')}:** ${stateLabel(tr, session.state)} · ` +
+      `**${tr('common.cpu')}:** ${code(`${Math.round(stats.cpu_absolute)}%`)} · ` +
+      `**${tr('common.memory')}:** ${code(`${mb(stats.memory_bytes)} / ${mb(stats.memory_limit_bytes)}`)} · ` +
       `**${tr('common.disk')}:** ${code(mb(stats.disk_bytes))}`
-    : `**${tr('common.status')}:** ${session.connected ? tr('console.connected') : tr('console.connecting')}`;
+    : `**${tr('common.status')}:** ${currentStateText}`;
+
+  const closedMessage =
+    opts.closedReason === 'idle_timeout'
+      ? tr('console.idleTimeout', { minutes: 15 })
+      : opts.closedReason === 'max_duration'
+        ? tr('console.maxDuration', { minutes: 60 })
+        : opts.closedReason && /revoked/i.test(opts.closedReason)
+          ? tr('console.revoked')
+          : `${tr('console.disconnected')} (${code(opts.closedReason ?? 'closed')})`;
 
   const statusNote = closed
-    ? `\n\n> ${tr('console.disconnected')} (${code(opts.closedReason ?? 'closed')})`
+    ? `\n\n> ${closedMessage}`
     : opts.expiringSoon
       ? `\n\n> ${tr('console.ephemeralWarning')}`
       : session.threadId
-        ? `\n\n> ${tr('console.threadCreated')}`
+        ? `\n\n> ${tr('console.threadCreated', { server: session.serverName })}`
         : '';
 
   const container = createCardContainer(accent).addTextDisplayComponents((t) =>
     t.setContent(
-      `## ${stateEmoji(session.state)} ${tr('console.title')} — ${session.serverName}\n` +
+      `## ${stateEmoji(session.state)} ${tr('console.title', { server: session.serverName })}\n` +
         `${telemetryLine}\n` +
         `${viewport.ansiBlock}${statusNote}`,
     ),
@@ -108,7 +122,6 @@ export function buildLiveConsolePayload(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('con', 'reconn', session.panelId))
           .setLabel(tr('console.reconnect'))
-          .setEmoji(UI_ICONS.reconnect)
           .setStyle(ButtonStyle.Primary),
       ),
     );
@@ -117,7 +130,6 @@ export function buildLiveConsolePayload(
       new ButtonBuilder()
         .setCustomId(encodeCustomId('con', 'cmd', session.panelId))
         .setLabel(tr('console.sendCommand'))
-        .setEmoji(UI_ICONS.command)
         .setStyle(ButtonStyle.Primary),
       new ButtonBuilder()
         .setCustomId(encodeCustomId('con', 'pwr', session.panelId, 'start'))
@@ -132,7 +144,6 @@ export function buildLiveConsolePayload(
       new ButtonBuilder()
         .setCustomId(encodeCustomId('con', 'snap', session.panelId))
         .setLabel(tr('console.snapshot'))
-        .setEmoji(UI_ICONS.snapshot)
         .setStyle(ButtonStyle.Secondary),
       new ButtonBuilder()
         .setCustomId(encodeCustomId('con', 'stop', session.panelId))
@@ -148,7 +159,6 @@ export function buildLiveConsolePayload(
           new ButtonBuilder()
             .setCustomId(encodeCustomId('con', 'ext', session.panelId))
             .setLabel(tr('console.extendSession'))
-            .setEmoji(UI_ICONS.extend)
             .setStyle(ButtonStyle.Primary),
         ),
       );
@@ -195,8 +205,8 @@ export async function openLiveConsoleForPanel(opts: {
       interaction,
       buildErrorCard(
         tr,
-        tr('console.title'),
-        tr('console.limitReached', { limit: ctx.env.MAX_CONSOLES_PER_USER }),
+        tr('console.title', { server: server.name }),
+        tr('console.limitReached', { max: ctx.env.MAX_CONSOLES_PER_USER }),
         true,
       ),
     );
@@ -213,7 +223,12 @@ export async function openLiveConsoleForPanel(opts: {
     if (!threadEnabled) {
       await sendV2Response(
         interaction,
-        buildErrorCard(tr, tr('console.title'), tr('console.threadDisabled'), true),
+        buildErrorCard(
+          tr,
+          tr('console.title', { server: server.name }),
+          tr('console.threadDisabled'),
+          true,
+        ),
       );
       return;
     }
@@ -221,7 +236,12 @@ export async function openLiveConsoleForPanel(opts: {
     if (!ch || ch.type !== ChannelType.GuildText) {
       await sendV2Response(
         interaction,
-        buildErrorCard(tr, tr('console.title'), 'Private threads can only be created in standard text channels.', true),
+        buildErrorCard(
+          tr,
+          tr('console.title', { server: server.name }),
+          'Private threads can only be created in standard text channels.',
+          true,
+        ),
       );
       return;
     }
@@ -308,8 +328,8 @@ export async function openLiveConsoleForPanel(opts: {
       interaction,
       buildSuccessCard(
         tr,
-        tr('console.title'),
-        `${tr('console.threadCreated')}\n<#${threadId}>`,
+        tr('console.title', { server: server.name }),
+        `${tr('console.threadCreated', { server: server.name })}\n<#${threadId}>`,
         { ephemeral: true },
       ),
     );
@@ -618,23 +638,34 @@ export const consoleCommand: CommandModule = {
 
       if (sub === 'close') {
         const panelId = interaction.options.getString('panel_id');
+        let closedTarget = tr('help.catConsole');
         if (panelId) {
           const s = ctx.consoles.getSession(panelId);
           if (s && s.ownerDiscordId === interaction.user.id) {
+            closedTarget = s.serverName;
             await ctx.consoles.closeSession(panelId, 'user_closed');
             await ctx.repos.panels.deactivate(panelId);
+          } else {
+            closedTarget = panelId.slice(0, 8);
           }
         } else {
-          for (const s of ctx.consoles.listSessionsByOwner(interaction.user.id)) {
+          const owned = ctx.consoles.listSessionsByOwner(interaction.user.id);
+          if (owned.length > 0) {
+            closedTarget = owned.map((s) => s.serverName).join(', ');
+          }
+          for (const s of owned) {
             await ctx.consoles.closeSession(s.panelId, 'user_closed');
             await ctx.repos.panels.deactivate(s.panelId);
           }
         }
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('console.title'), tr('console.closedSuccess'), {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('help.catConsole'),
+            tr('console.closedSuccess', { server: closedTarget }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -734,7 +765,12 @@ export const consoleCommand: CommandModule = {
         if (!panel?.serverUuid) {
           await sendV2Response(
             interaction,
-            buildErrorCard(tr, tr('console.title'), tr('server.notFound'), true),
+            buildErrorCard(
+              tr,
+              tr('help.catConsole'),
+              tr('server.notFound', { server: panelId.slice(0, 8) }),
+              true,
+            ),
           );
           return;
         }
@@ -764,7 +800,7 @@ export const consoleCommand: CommandModule = {
       if (!session) {
         await sendV2Response(
           interaction,
-          buildErrorCard(tr, tr('console.title'), tr('console.disconnected'), true),
+          buildErrorCard(tr, tr('help.catConsole'), tr('console.disconnected'), true),
         );
         return;
       }
@@ -779,15 +815,15 @@ export const consoleCommand: CommandModule = {
         if (!access) return;
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('con', 'cmdmodal', session.panelId))
-          .setTitle(tr('server.commandModalTitle'))
+          .setTitle(truncateForDiscord(tr('server.commandModalTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(tr('server.commandInputLabel'))
+              .setLabel(truncateForDiscord(tr('server.commandInputLabel'), 45))
               .setTextInputComponent(
                 new TextInputBuilder()
                   .setCustomId('command')
                   .setStyle(TextInputStyle.Short)
-                  .setPlaceholder(tr('server.commandInputPlaceholder'))
+                  .setPlaceholder(tr('server.commandInputPlaceholder').slice(0, 100))
                   .setRequired(true),
               ),
           );
@@ -885,9 +921,12 @@ export const consoleCommand: CommandModule = {
         await ctx.repos.panels.deactivate(session.panelId).catch(() => {});
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('console.title'), tr('console.closedSuccess'), {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('console.title', { server: session.serverName }),
+            tr('console.closedSuccess', { server: session.serverName }),
+            { ephemeral: true },
+          ),
         );
       }
     });
@@ -940,7 +979,7 @@ export const consoleCommand: CommandModule = {
       if (!session) {
         await sendV2Response(
           interaction,
-          buildErrorCard(tr, tr('console.title'), tr('console.disconnected'), true),
+          buildErrorCard(tr, tr('help.catConsole'), tr('console.disconnected'), true),
         );
         return;
       }

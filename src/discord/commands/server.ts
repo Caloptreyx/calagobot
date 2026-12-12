@@ -29,6 +29,7 @@ import type {
 } from '../../calagopus/index.js';
 import { BRANDING } from '../../config/branding.js';
 import type { GraphTimeframe, PersistentPanelRecord } from '../../db/index.js';
+import { truncateForDiscord } from '../../i18n/discord-localizations.js';
 import type { Translator } from '../../i18n/index.js';
 import {
   authorizeInteraction,
@@ -46,7 +47,6 @@ import {
   buildSuccessCard,
   buildV2Payload,
   createCardContainer,
-  SeparatorSpacingSize,
   truncateTextDisplay,
   UI_ICONS,
   type V2MessagePayload,
@@ -191,8 +191,8 @@ export async function buildServerControlPayload(
     .addTextDisplayComponents((t) =>
       t.setContent(
         `## ${stateEmoji(resources.state)} ${server.name} ${code(server.uuid_short)}\n` +
-          `**${tr('common.node')}:** ${server.node_name} • **${tr('common.egg')}:** ${server.egg.name}` +
-          (address ? ` • **${tr('common.ip')}:** ${code(address)}` : ''),
+          `**${tr('common.status')}:** ${stateLabel(tr, resources.state)} · **${tr('common.node')}:** ${server.node_name} · **${tr('common.egg')}:** ${server.egg.name}` +
+          (address ? ` · **${tr('common.ip')}:** ${code(address)}` : ''),
       ),
     )
     .addMediaGalleryComponents((g) =>
@@ -233,7 +233,6 @@ export async function buildServerControlPayload(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('srv', 'cmd', panel.id))
           .setLabel(tr('console.sendCommand'))
-          .setEmoji(UI_ICONS.command)
           .setStyle(ButtonStyle.Secondary),
       ),
     );
@@ -242,23 +241,19 @@ export async function buildServerControlPayload(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('srv', 'con', panel.id))
-          .setLabel(tr('console.title'))
-          .setEmoji(UI_ICONS.console)
+          .setLabel(tr('help.catConsole'))
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('srv', 'ip', panel.id))
           .setLabel(showIp ? tr('server.hideIp') : tr('server.showIp'))
-          .setEmoji(UI_ICONS.ip)
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('srv', 'ref', panel.id))
           .setLabel(tr('common.refresh'))
-          .setEmoji(UI_ICONS.refresh)
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('srv', 'hist', panel.id))
-          .setLabel(tr('server.statsTitle'))
-          .setEmoji(UI_ICONS.stats)
+          .setLabel(tr('render.resourceHistory'))
           .setStyle(ButtonStyle.Secondary),
       ),
     );
@@ -392,7 +387,6 @@ async function renderServerListResponse(
       ),
     );
 
-  addCardFooter(container, tr);
   return buildV2Payload([container], {
     files: [pngAttachment(png, 'servers.png')],
     clearAttachments: true,
@@ -431,7 +425,7 @@ async function renderHistoryResponse(
 
   const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
-      t.setContent(`## ${tr('server.statsTitle')} — ${server.name} ${code(server.uuid_short)}`),
+      t.setContent(`## ${tr('server.statsTitle', { server: server.name })} ${code(server.uuid_short)}`),
     )
     .addMediaGalleryComponents((g) =>
       g.addItems((item) => item.setURL('attachment://history.png')),
@@ -447,7 +441,6 @@ async function renderHistoryResponse(
       ),
     );
 
-  addCardFooter(container, tr);
   return buildV2Payload([container], {
     files: [pngAttachment(png, 'history.png')],
     clearAttachments,
@@ -748,8 +741,8 @@ export const serverCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('server.controlTitle'),
-            `${tr('server.controlCreated')}\n\n**Jump:** ${sent.url}`,
+            tr('server.controlTitle', { server: srv.server.name }),
+            `${tr('server.controlCreated', { server: srv.server.name })}\n\n**Jump:** ${sent.url}`,
             { ephemeral: true },
           ),
         );
@@ -844,11 +837,12 @@ export const serverCommand: CommandModule = {
         if (!srv) return;
         const raw = await srv.access.client.servers.getLogs(srv.server.uuid, linesCount);
         const lines = raw.split(/\r?\n/).filter((l) => l.length > 0);
+        const logsTitle = tr('server.logsTitle', { server: srv.server.name });
         if (lines.length === 0) {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('server.logsTitle')} — ${srv.server.name}`,
+              title: logsTitle,
               body: tr('server.logsEmpty'),
               accentColor: BRANDING.colors.muted,
               tr,
@@ -861,7 +855,7 @@ export const serverCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('server.logsTitle')} — ${srv.server.name}`,
+            title: logsTitle,
             body: viewport.ansiBlock,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -884,11 +878,12 @@ export const serverCommand: CommandModule = {
         );
         if (!srv) return;
         const crashes = await srv.access.client.servers.getCrashes(srv.server.uuid);
+        const crashesTitle = tr('server.crashesTitle', { server: srv.server.name });
         if (crashes.length === 0) {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('server.crashesTitle')} — ${srv.server.name}`,
+              title: crashesTitle,
               body: tr('server.crashesEmpty'),
               accentColor: BRANDING.colors.success,
               tr,
@@ -900,12 +895,12 @@ export const serverCommand: CommandModule = {
         const container = createCardContainer(BRANDING.colors.danger)
           .addTextDisplayComponents((t) =>
             t.setContent(
-              `## ${tr('server.crashesTitle')} — ${srv.server.name}\n` +
+              `## ${crashesTitle}\n` +
                 crashes
                   .slice(0, 10)
                   .map(
                     (c) =>
-                      `• #${c.id} — Exit \`${c.exit_code}\`${c.oom_killed ? ' **[OOM]**' : ''} • ${mb(c.bytes)} • ${discordTimestamp(c.timestamp)}`,
+                      `• #${c.id} — Exit \`${c.exit_code}\`${c.oom_killed ? ' **[OOM]**' : ''} · ${mb(c.bytes)} · ${discordTimestamp(c.timestamp)}`,
                   )
                   .join('\n'),
             ),
@@ -925,7 +920,6 @@ export const serverCommand: CommandModule = {
                 ),
             ),
           );
-        addCardFooter(container, tr);
         await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
@@ -955,7 +949,10 @@ export const serverCommand: CommandModule = {
         ];
 
         const container = createCardContainer(BRANDING.colors.primary).addTextDisplayComponents(
-          (t) => t.setContent(`## ${tr('server.startupTitle')} — ${srv.server.name}\n${truncateTextDisplay(lines.join('\n'), 2900)}`),
+          (t) =>
+            t.setContent(
+              `## ${tr('server.startupTitle', { server: srv.server.name })}\n${truncateTextDisplay(lines.join('\n'), 2900)}`,
+            ),
         );
 
         const editableVars = vars.filter((v) => v.is_editable && !v.is_secret);
@@ -996,7 +993,6 @@ export const serverCommand: CommandModule = {
           );
         }
 
-        addCardFooter(container, tr);
         await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
@@ -1012,11 +1008,12 @@ export const serverCommand: CommandModule = {
         );
         if (!srv) return;
         const page = await srv.access.client.schedules.list(srv.server.uuid, 1, 15);
+        const schedulesTitle = tr('server.schedulesTitle', { server: srv.server.name });
         if (page.data.length === 0) {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('server.schedulesTitle')} — ${srv.server.name}`,
+              title: schedulesTitle,
               body: tr('server.schedulesEmpty'),
               accentColor: BRANDING.colors.muted,
               tr,
@@ -1033,7 +1030,7 @@ export const serverCommand: CommandModule = {
           .join('\n');
         const container = createCardContainer(BRANDING.colors.primary)
           .addTextDisplayComponents((t) =>
-            t.setContent(`## ${tr('server.schedulesTitle')} — ${srv.server.name}\n${lines}`),
+            t.setContent(`## ${schedulesTitle}\n${lines}`),
           )
           .addActionRowComponents(
             new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
@@ -1050,7 +1047,6 @@ export const serverCommand: CommandModule = {
                 ),
             ),
           );
-        addCardFooter(container, tr);
         await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
@@ -1077,7 +1073,7 @@ export const serverCommand: CommandModule = {
                 .join('\n');
         const container = createCardContainer(BRANDING.colors.primary)
           .addTextDisplayComponents((t) =>
-            t.setContent(`## ${tr('server.subusersTitle')} — ${srv.server.name}\n${lines}`),
+            t.setContent(`## ${tr('server.subusersTitle', { server: srv.server.name })}\n${lines}`),
           )
           .addActionRowComponents(
             new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -1104,7 +1100,6 @@ export const serverCommand: CommandModule = {
             ),
           );
         }
-        addCardFooter(container, tr);
         await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
@@ -1129,7 +1124,7 @@ export const serverCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('server.settingsTitle')} — ${s.name}`,
+            title: tr('server.settingsTitle', { server: s.name }),
             body,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -1169,7 +1164,7 @@ export const serverCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('server.sftpTitle')} — ${srv.server.name}`,
+            title: tr('server.sftpTitle', { server: srv.server.name }),
             body,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -1199,7 +1194,7 @@ export const serverCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('server.mountsTitle')} — ${srv.server.name}`,
+            title: tr('server.mountsTitle', { server: srv.server.name }),
             body,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -1229,7 +1224,7 @@ export const serverCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('server.devicesTitle')} — ${srv.server.name}`,
+            title: tr('server.devicesTitle', { server: srv.server.name }),
             body,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -1347,7 +1342,7 @@ export const serverCommand: CommandModule = {
         if (!serverUuid) return;
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('srv', 'submodal', serverUuid))
-          .setTitle(tr('server.subusersTitle'))
+          .setTitle(truncateForDiscord(tr('server.subusersTitle', { server: serverUuid.slice(0, 8) }), 45))
           .addLabelComponents(
             new LabelBuilder()
               .setLabel('User Email')
@@ -1376,7 +1371,7 @@ export const serverCommand: CommandModule = {
         if (!serverUuid) return;
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('srv', 'setsubmit', serverUuid))
-          .setTitle(tr('server.settingsTitle'))
+          .setTitle(truncateForDiscord(tr('server.settingsTitle', { server: serverUuid.slice(0, 8) }), 45))
           .addLabelComponents(
             new LabelBuilder()
               .setLabel('New Server Name (optional)')
@@ -1419,7 +1414,12 @@ export const serverCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, srv.server.name, tr('server.reinstallStarted'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            srv.server.name,
+            tr('server.reinstallStarted', { server: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -1431,7 +1431,12 @@ export const serverCommand: CommandModule = {
       if (!panel || !panel.serverUuid) {
         await sendV2Response(
           interaction,
-          buildErrorCard(tr, tr('common.errorTitle'), tr('server.notFound'), true),
+          buildErrorCard(
+            tr,
+            tr('common.errorTitle'),
+            tr('server.notFound', { server: panelId.slice(0, 8) }),
+            true,
+          ),
         );
         return;
       }
@@ -1453,12 +1458,13 @@ export const serverCommand: CommandModule = {
           serverUuid: panel.serverUuid,
           details: { panelId: panel.id },
         });
+        const targetLabel = panel.serverUuid.slice(0, 8);
         await sendV2Response(
           interaction,
           buildSuccessCard(
             tr,
-            tr('server.controlTitle'),
-            tr('server.powerSent', { action, server: panel.serverUuid.slice(0, 8) }),
+            tr('server.controlTitle', { server: targetLabel }),
+            tr('server.powerSent', { action, server: targetLabel }),
             { ephemeral: true },
           ),
         );
@@ -1475,15 +1481,15 @@ export const serverCommand: CommandModule = {
         if (!access) return;
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('srv', 'cmdmodal', panel.id))
-          .setTitle(tr('server.commandModalTitle'))
+          .setTitle(truncateForDiscord(tr('server.commandModalTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(tr('server.commandInputLabel'))
+              .setLabel(truncateForDiscord(tr('server.commandInputLabel'), 45))
               .setTextInputComponent(
                 new TextInputBuilder()
                   .setCustomId('command')
                   .setStyle(TextInputStyle.Short)
-                  .setPlaceholder(tr('server.commandInputPlaceholder'))
+                  .setPlaceholder(tr('server.commandInputPlaceholder').slice(0, 100))
                   .setRequired(true),
               ),
           );
@@ -1642,7 +1648,7 @@ export const serverCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('server.crashesTitle')} #${value}`,
+            title: `${tr('server.crashesTitle', { server: srv.server.name })} #${value}`,
             body: `Attached crash log for **${srv.server.name}**.`,
             accentColor: BRANDING.colors.danger,
             tr,
@@ -1659,10 +1665,10 @@ export const serverCommand: CommandModule = {
         if (!serverUuid) return;
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('srv', 'varmodal', serverUuid, value))
-          .setTitle(tr('server.startupTitle'))
+          .setTitle(truncateForDiscord(tr('server.startupTitle', { server: serverUuid.slice(0, 8) }), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(`Value for ${value}`)
+              .setLabel(truncateForDiscord(`Value for ${value}`, 45))
               .setTextInputComponent(
                 new TextInputBuilder()
                   .setCustomId('value')
@@ -1688,7 +1694,12 @@ export const serverCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, srv.server.name, tr('server.startupUpdated'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            srv.server.name,
+            tr('server.startupUpdated', { variable: 'IMAGE', server: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -1707,7 +1718,12 @@ export const serverCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, srv.server.name, tr('server.scheduleTriggered'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            srv.server.name,
+            tr('server.scheduleTriggered', { schedule: value.slice(0, 8), server: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -1726,7 +1742,12 @@ export const serverCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, srv.server.name, tr('server.subuserRemoved'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            srv.server.name,
+            tr('server.subuserRemoved', { user: value.slice(0, 8), server: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -1745,12 +1766,13 @@ export const serverCommand: CommandModule = {
         });
         if (!access) return;
         await access.client.servers.sendCommand(panel.serverUuid, value);
+        const targetLabel = panel.serverUuid.slice(0, 8);
         await sendV2Response(
           interaction,
           buildSuccessCard(
             tr,
-            tr('server.controlTitle'),
-            tr('server.commandSent', { server: panel.serverUuid.slice(0, 8), command: value }),
+            tr('server.controlTitle', { server: targetLabel }),
+            tr('server.commandSent', { server: targetLabel, command: value }),
             { ephemeral: true },
           ),
         );
@@ -1784,12 +1806,13 @@ export const serverCommand: CommandModule = {
           serverUuid: panel.serverUuid,
           details: { panelId: panel.id, command: cmd.slice(0, 200) },
         });
+        const targetLabel = panel.serverUuid.slice(0, 8);
         await sendV2Response(
           interaction,
           buildSuccessCard(
             tr,
-            tr('server.controlTitle'),
-            tr('server.commandSent', { server: panel.serverUuid.slice(0, 8), command: cmd }),
+            tr('server.controlTitle', { server: targetLabel }),
+            tr('server.commandSent', { server: targetLabel, command: cmd }),
             { ephemeral: true },
           ),
         );
@@ -1814,7 +1837,12 @@ export const serverCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, srv.server.name, tr('server.startupUpdated'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            srv.server.name,
+            tr('server.startupUpdated', { variable: envVar, server: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -1843,7 +1871,12 @@ export const serverCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, srv.server.name, tr('server.subuserAdded'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            srv.server.name,
+            tr('server.subuserAdded', { user: email, server: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -1866,7 +1899,12 @@ export const serverCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, srv.server.name, tr('server.settingsUpdated'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            name || srv.server.name,
+            tr('server.settingsUpdated', { server: name || srv.server.name }),
+            { ephemeral: true },
+          ),
         );
       }
     });

@@ -116,7 +116,7 @@ async function runOAuthSetup(
     }
     await reply(
       buildNoticeCard({
-        title: `⚠️ ${tr('admin.oauthProvidersTitle')}`,
+        title: tr('admin.oauthProvidersTitle'),
         body:
           `An OAuth provider named **${existingName}**${existingUuid ? ` (${code(existingUuid)})` : ''} already exists on ${code(access.panelUrl)}.\n\n` +
           (existingUuid
@@ -289,11 +289,11 @@ export async function buildNodeMonitorPayload(
     rtl: tr.rtl,
   });
 
-  const container = createCardContainer(BRANDING.colors.admin)
+  const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
       t.setContent(
         `## ${tr('admin.nodeMonitorTitle')}\n` +
-          `**Nodes:** \`${onlineCount}/${nodesPage.total}\` online • **Servers:** \`${stats?.servers ?? '—'}\``,
+          `**Nodes:** \`${onlineCount}/${nodesPage.total}\` online · **Servers:** \`${stats?.servers ?? '—'}\``,
       ),
     )
     .addMediaGalleryComponents((g) =>
@@ -306,13 +306,12 @@ export async function buildNodeMonitorPayload(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('adm', 'nmref', panel.id))
           .setLabel(tr('common.refresh'))
-          .setEmoji(UI_ICONS.refresh)
           .setStyle(ButtonStyle.Primary),
       ),
     );
   }
 
-  addCardFooter(container, tr);
+  addCardFooter(container, tr, panel ? `Panel ${panel.id.slice(0, 8)}` : undefined);
   return buildV2Payload([container], {
     files: [pngAttachment(png, 'nodes.png')],
     clearAttachments: opts.clearAttachments,
@@ -504,7 +503,7 @@ export const adminCommand: CommandModule = {
           buildNoticeCard({
             title: tr('admin.statsTitle'),
             body,
-            accentColor: BRANDING.colors.admin,
+            accentColor: BRANDING.colors.primary,
             tr,
             ephemeral: true,
           }),
@@ -527,7 +526,7 @@ export const adminCommand: CommandModule = {
             : page.data
                 .map(
                   (s) =>
-                    `• **${s.name}** (${code(s.uuid_short)}) — Owner: **${s.owner.username}** • Node: ${s.node.name}${s.is_suspended ? ' **[SUSPENDED]**' : ''}`,
+                    `• **${s.name}** (${code(s.uuid_short)}) — Owner: **${s.owner.username}** · Node: ${s.node.name}${s.is_suspended ? ' **[SUSPENDED]**' : ''}`,
                 )
                 .join('\n');
         await sendV2Response(
@@ -535,7 +534,7 @@ export const adminCommand: CommandModule = {
           buildNoticeCard({
             title: tr('admin.serversTitle'),
             body,
-            accentColor: BRANDING.colors.admin,
+            accentColor: BRANDING.colors.primary,
             tr,
             ephemeral: true,
           }),
@@ -607,7 +606,7 @@ export const adminCommand: CommandModule = {
           buildSuccessCard(
             tr,
             tr('admin.serversTitle'),
-            `${tr('admin.serverCreated')}: **${created.name}** (${code(created.uuid)})`,
+            `${tr('admin.serverCreated', { server: created.name, node: nodeUuid.slice(0, 8) })} (${code(created.uuid)})`,
             { ephemeral: true },
           ),
         );
@@ -642,9 +641,9 @@ export const adminCommand: CommandModule = {
               body:
                 `**Username:** ${u.username} (${code(u.uuid)})\n` +
                 `**Email:** ${code(u.email)}\n` +
-                `**Admin:** ${u.admin ? tr('common.yes') : tr('common.no')} • **Role:** ${u.role?.name ?? 'None'}\n` +
+                `**Admin:** ${u.admin ? tr('common.yes') : tr('common.no')} · **Role:** ${u.role?.name ?? 'None'}\n` +
                 `**Last OAuth Login:** ${discordTimestamp(link.last_used)}`,
-              accentColor: BRANDING.colors.admin,
+              accentColor: BRANDING.colors.primary,
               tr,
               ephemeral: true,
             }),
@@ -668,7 +667,7 @@ export const adminCommand: CommandModule = {
           buildNoticeCard({
             title: tr('admin.usersTitle'),
             body,
-            accentColor: BRANDING.colors.admin,
+            accentColor: BRANDING.colors.primary,
             tr,
             ephemeral: true,
           }),
@@ -702,7 +701,7 @@ export const adminCommand: CommandModule = {
           buildSuccessCard(
             tr,
             tr('admin.usersTitle'),
-            `${tr('admin.userCreated')}: **${created.username}** (${code(created.uuid)})`,
+            `${tr('admin.userCreated', { username: created.username })} (${code(created.uuid)})`,
             { ephemeral: true },
           ),
         );
@@ -722,7 +721,7 @@ export const adminCommand: CommandModule = {
             : page.data
                 .map(
                   (r) =>
-                    `• **${r.name}** (${code(r.uuid)}) — Admin: \`${r.admin_permissions.length}\` • Server: \`${r.server_permissions.length}\``,
+                    `• **${r.name}** (${code(r.uuid)}) — Admin \`${r.admin_permissions.length}\` · Server \`${r.server_permissions.length}\``,
                 )
                 .join('\n');
         await sendV2Response(
@@ -730,7 +729,7 @@ export const adminCommand: CommandModule = {
           buildNoticeCard({
             title: tr('admin.rolesTitle'),
             body,
-            accentColor: BRANDING.colors.admin,
+            accentColor: BRANDING.colors.primary,
             tr,
             ephemeral: true,
           }),
@@ -753,15 +752,15 @@ export const adminCommand: CommandModule = {
             : page.data
                 .map(
                   (p) =>
-                    `• **${p.name}** (${code(p.uuid)})${p.uuid === boundUuid ? ' **[Bound]**' : ''} — ${p.enabled ? '✅' : '❌'} • PKCE: ${p.pkce ? 'Yes' : 'No'} • API Linkable: ${p.api_linkable ? 'Yes' : 'No'}`,
+                    `• **${p.name}** (${code(p.uuid)})${p.uuid === boundUuid ? ' **[Bound]**' : ''} — ${p.enabled ? tr('common.enabled') : tr('common.disabled')} · PKCE: ${p.pkce ? tr('common.yes') : tr('common.no')} · API Linkable: ${p.api_linkable ? tr('common.yes') : tr('common.no')}`,
                 )
                 .join('\n');
         const body = interaction.guildId
           ? `-# Bound to this guild: ${boundUuid ? code(boundUuid) : tr('common.none')}\n\n${listText}`
           : listText;
-        const container = createCardContainer(BRANDING.colors.admin).addTextDisplayComponents(
+        const container = createCardContainer(BRANDING.colors.primary).addTextDisplayComponents(
           (t) =>
-            t.setContent(`## ${UI_ICONS.oauth} ${tr('admin.oauthProvidersTitle')}\n${body}`),
+            t.setContent(`## ${tr('admin.oauthProvidersTitle')}\n${body}`),
         );
         if (page.data.length === 1 && interaction.guildId) {
           const only = page.data[0]!;
@@ -769,7 +768,6 @@ export const adminCommand: CommandModule = {
             new ButtonBuilder()
               .setCustomId(encodeCustomId('adm', 'bindoauth', only.uuid))
               .setLabel(`Bind "${only.name.slice(0, 20)}" to Guild`)
-              .setEmoji(UI_ICONS.oauth)
               .setStyle(ButtonStyle.Primary),
           );
           if (boundUuid) {
@@ -793,7 +791,6 @@ export const adminCommand: CommandModule = {
                     new StringSelectMenuOptionBuilder()
                       .setLabel(p.name.slice(0, 100))
                       .setDescription(p.uuid)
-                      .setEmoji(UI_ICONS.oauth)
                       .setValue(p.uuid)
                       .setDefault(p.uuid === boundUuid),
                   ),
@@ -812,7 +809,6 @@ export const adminCommand: CommandModule = {
             );
           }
         }
-        addCardFooter(container, tr);
         await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
@@ -835,7 +831,7 @@ export const adminCommand: CommandModule = {
           const container = createCardContainer(BRANDING.colors.primary)
             .addTextDisplayComponents((t) =>
               t.setContent(
-                `## ${UI_ICONS.oauth} ${tr('admin.oauthProvidersTitle')}\n` +
+                `## ${tr('admin.oauthProvidersTitle')}\n` +
                   `You have admin permissions on **${adminAccounts.length}** panels. Choose which panel to configure:`,
               ),
             )
@@ -849,13 +845,11 @@ export const adminCommand: CommandModule = {
                       new StringSelectMenuOptionBuilder()
                         .setLabel(`${a.calagopusUsername ?? 'Admin'}`.slice(0, 100))
                         .setDescription(a.panelUrl.slice(0, 100))
-                        .setEmoji(UI_ICONS.admin)
                         .setValue(a.id),
                     ),
                   ),
               ),
             );
-          addCardFooter(container, tr);
           await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
           return;
         }
@@ -876,7 +870,7 @@ export const adminCommand: CommandModule = {
           buildActivityCardPayload({
             title: tr('admin.activityTitle'),
             subtitle: new URL(access.panelUrl).host,
-            accentColor: BRANDING.colors.admin,
+            accentColor: BRANDING.colors.primary,
             namespace: 'adm',
             pageAction: 'actpage',
             detailAction: 'actdetail',
@@ -945,7 +939,7 @@ export const adminCommand: CommandModule = {
         const payload = buildActivityCardPayload({
           title: tr('admin.activityTitle'),
           subtitle: new URL(access.panelUrl).host,
-          accentColor: BRANDING.colors.admin,
+          accentColor: BRANDING.colors.primary,
           namespace: 'adm',
           pageAction: 'actpage',
           detailAction: 'actdetail',
@@ -1015,7 +1009,7 @@ export const adminCommand: CommandModule = {
         }
         await sendV2Response(
           interaction,
-          buildActivityDetailCard(item, BRANDING.colors.admin, tr),
+          buildActivityDetailCard(item, BRANDING.colors.primary, tr),
         );
         return;
       }

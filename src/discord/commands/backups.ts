@@ -16,11 +16,11 @@ import {
 } from 'discord.js';
 import type { StreamableArchiveFormat } from '../../calagopus/index.js';
 import { BRANDING } from '../../config/branding.js';
+import { truncateForDiscord } from '../../i18n/discord-localizations.js';
 import { autocompleteServers, sendV2Response, type BotContext } from '../context.js';
 import type { CommandModule } from '../types.js';
 import { encodeCustomId, type DecodedCustomId } from '../ui/custom-id.js';
 import {
-  addCardFooter,
   buildNoticeCard,
   buildSuccessCard,
   buildV2Payload,
@@ -145,15 +145,15 @@ export const backupsCommand: CommandModule = {
             : page.data
                 .map(
                   (b) =>
-                    `• **${b.name}** ${b.is_locked ? '🔒' : ''} ${b.is_successful ? '✅' : '⏳'} — ${mb(b.bytes)} • ${code(b.uuid.slice(0, 8))} • ${discordTimestamp(b.created)}`,
+                    `• **${b.name}**${b.is_locked ? ' 🔒 (locked)' : ''}${b.is_successful ? '' : ' · pending'} — ${mb(b.bytes)} · ${code(b.uuid.slice(0, 8))} · ${discordTimestamp(b.created)}`,
                 )
                 .join('\n');
 
         const container = createCardContainer(BRANDING.colors.primary)
           .addTextDisplayComponents((t) =>
             t.setContent(
-              `## ${tr('backups.listTitle')} — ${srv.server.name}\n` +
-                (usage ? `**Total Usage:** ${code(mb(usage.server + usage.database_instance))}\n\n` : '\n') +
+              `## ${tr('backups.listTitle', { server: srv.server.name })}\n` +
+                (usage ? `**Total Usage:** ${code(mb(usage.server + usage.database_instance))}\n\n` : '') +
                 lines,
             ),
           )
@@ -162,7 +162,6 @@ export const backupsCommand: CommandModule = {
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('bkp', 'create', srv.server.uuid))
                 .setLabel('Create Backup')
-                .setEmoji(UI_ICONS.backup)
                 .setStyle(ButtonStyle.Primary),
             ),
           );
@@ -183,7 +182,6 @@ export const backupsCommand: CommandModule = {
             ),
           );
         }
-        addCardFooter(container, tr);
         await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
@@ -218,8 +216,8 @@ export const backupsCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('backups.listTitle'),
-            `${tr('backups.created')} (**${bkp.name}** ${code(bkp.uuid)})`,
+            tr('backups.listTitle', { server: srv.server.name }),
+            `${tr('backups.created', { name: bkp.name, server: srv.server.name })} (${code(bkp.uuid)})`,
             { ephemeral: true },
           ),
         );
@@ -238,13 +236,13 @@ export const backupsCommand: CommandModule = {
         if (!srv) return;
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('bkp', 'restmodal', srv.server.uuid, backupUuid))
-          .setTitle(tr('backups.restoreModalTitle'))
+          .setTitle(truncateForDiscord(tr('backups.restoreModalTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(tr('backups.restoreTruncate'))
+              .setLabel(truncateForDiscord(tr('backups.restoreTruncate'), 45))
               .setCheckboxComponent(new CheckboxBuilder().setCustomId('truncate').setDefault(false)),
             new LabelBuilder()
-              .setLabel(tr('backups.restoreStartup'))
+              .setLabel(truncateForDiscord(tr('backups.restoreStartup'), 45))
               .setCheckboxComponent(new CheckboxBuilder().setCustomId('startup').setDefault(false)),
           );
         await interaction.showModal(modal);
@@ -273,8 +271,10 @@ export const backupsCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('backups.listTitle'),
-            locked ? tr('backups.locked') : tr('backups.unlocked'),
+            tr('backups.listTitle', { server: srv.server.name }),
+            locked
+              ? tr('backups.locked', { name: backupUuid.slice(0, 8) })
+              : tr('backups.unlocked', { name: backupUuid.slice(0, 8) }),
             { ephemeral: true },
           ),
         );
@@ -302,8 +302,8 @@ export const backupsCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: tr('backups.downloadReady'),
-            body: `Backup: ${code(backupUuid)}`,
+            title: tr('backups.listTitle', { server: srv.server.name }),
+            body: `${tr('backups.downloadReady', { name: backupUuid.slice(0, 8) })}\n${code(backupUuid)}`,
             accentColor: BRANDING.colors.primary,
             tr,
             ephemeral: true,
@@ -334,7 +334,12 @@ export const backupsCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('backups.listTitle'), tr('backups.deleted'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            tr('backups.listTitle', { server: srv.server.name }),
+            tr('backups.deleted', { name: backupUuid.slice(0, 8) }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -362,7 +367,7 @@ export const backupsCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('backups.groupsTitle')} — ${srv.server.name}`,
+            title: tr('backups.groupsTitle', { server: srv.server.name }),
             body,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -390,9 +395,12 @@ export const backupsCommand: CommandModule = {
         const bkp = await srv.access.client.backups.create(serverUuid, {});
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('backups.listTitle'), `${tr('backups.created')} (${code(bkp.uuid)})`, {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('backups.listTitle', { server: srv.server.name }),
+            `${tr('backups.created', { name: bkp.name, server: srv.server.name })} (${code(bkp.uuid)})`,
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -407,8 +415,8 @@ export const backupsCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: tr('backups.downloadReady'),
-            body: code(backupUuid),
+            title: tr('backups.listTitle', { server: srv.server.name }),
+            body: `${tr('backups.downloadReady', { name: backupUuid.slice(0, 8) })}\n${code(backupUuid)}`,
             accentColor: BRANDING.colors.primary,
             tr,
             ephemeral: true,
@@ -430,8 +438,10 @@ export const backupsCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('backups.listTitle'),
-            locked ? tr('backups.locked') : tr('backups.unlocked'),
+            tr('backups.listTitle', { server: srv.server.name }),
+            locked
+              ? tr('backups.locked', { name: backupUuid.slice(0, 8) })
+              : tr('backups.unlocked', { name: backupUuid.slice(0, 8) }),
             { ephemeral: true },
           ),
         );
@@ -441,13 +451,13 @@ export const backupsCommand: CommandModule = {
       if (decoded.action === 'rest') {
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('bkp', 'restmodal', serverUuid, backupUuid))
-          .setTitle(tr('backups.restoreModalTitle'))
+          .setTitle(truncateForDiscord(tr('backups.restoreModalTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(tr('backups.restoreTruncate'))
+              .setLabel(truncateForDiscord(tr('backups.restoreTruncate'), 45))
               .setCheckboxComponent(new CheckboxBuilder().setCustomId('truncate').setDefault(false)),
             new LabelBuilder()
-              .setLabel(tr('backups.restoreStartup'))
+              .setLabel(truncateForDiscord(tr('backups.restoreStartup'), 45))
               .setCheckboxComponent(new CheckboxBuilder().setCustomId('startup').setDefault(false)),
           );
         await interaction.showModal(modal);
@@ -461,7 +471,12 @@ export const backupsCommand: CommandModule = {
         await srv.access.client.backups.delete(serverUuid, backupUuid);
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('backups.listTitle'), tr('backups.deleted'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            tr('backups.listTitle', { server: srv.server.name }),
+            tr('backups.deleted', { name: backupUuid.slice(0, 8) }),
+            { ephemeral: true },
+          ),
         );
       }
     });
@@ -487,7 +502,7 @@ export const backupsCommand: CommandModule = {
           title: bkp.name,
           body:
             `**UUID:** ${code(bkp.uuid)}\n` +
-            `**Size:** ${code(mb(bkp.bytes))} • **Files:** \`${bkp.files}\`\n` +
+            `**Size:** ${code(mb(bkp.bytes))} · **Files:** \`${bkp.files}\`\n` +
             `**Locked:** ${bkp.is_locked ? tr('common.yes') : tr('common.no')}`,
           accentColor: BRANDING.colors.primary,
           tr,
@@ -496,17 +511,14 @@ export const backupsCommand: CommandModule = {
             new ButtonBuilder()
               .setCustomId(encodeCustomId('bkp', 'dl', serverUuid, backupUuid))
               .setLabel('Download')
-              .setEmoji(UI_ICONS.download)
               .setStyle(ButtonStyle.Primary),
             new ButtonBuilder()
               .setCustomId(encodeCustomId('bkp', bkp.is_locked ? 'unlock' : 'lock', serverUuid, backupUuid))
               .setLabel(bkp.is_locked ? 'Unlock' : 'Lock')
-              .setEmoji(bkp.is_locked ? UI_ICONS.unlock : UI_ICONS.lock)
               .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
               .setCustomId(encodeCustomId('bkp', 'rest', serverUuid, backupUuid))
               .setLabel('Restore')
-              .setEmoji(UI_ICONS.restore)
               .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
               .setCustomId(encodeCustomId('bkp', 'del', serverUuid, backupUuid))
@@ -546,7 +558,12 @@ export const backupsCommand: CommandModule = {
       });
       await sendV2Response(
         interaction,
-        buildSuccessCard(tr, tr('backups.listTitle'), tr('backups.restored'), { ephemeral: true }),
+        buildSuccessCard(
+          tr,
+          tr('backups.listTitle', { server: srv.server.name }),
+          tr('backups.restored', { name: backupUuid.slice(0, 8), server: srv.server.name }),
+          { ephemeral: true },
+        ),
       );
     });
   },

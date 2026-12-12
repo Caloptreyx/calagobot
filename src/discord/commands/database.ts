@@ -152,15 +152,15 @@ export const databaseCommand: CommandModule = {
             : page.data
                 .map(
                   (d) =>
-                    `• **${d.name}** (${code(d.type)}) — ${code(`${d.host}:${d.port}`)} • User: ${code(d.username)}` +
-                    (d.password ? ` • Pass: ||${d.password}||` : '') +
-                    `\n  UUID: ${code(d.uuid)}`,
+                    `• **${d.name}** (${code(d.type)}) — ${code(`${d.host}:${d.port}`)} · User ${code(d.username)}` +
+                    (d.password ? ` · Pass ||${d.password}||` : '') +
+                    ` · ${code(d.uuid)}`,
                 )
                 .join('\n');
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('database.listTitle')} — ${srv.server.name}`,
+            title: tr('database.listTitle', { server: srv.server.name }),
             body,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -204,8 +204,8 @@ export const databaseCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('database.listTitle'),
-            `${tr('database.created')}\n**Host:** ${code(`${db.host}:${db.port}`)}\n**User:** ${code(db.username)}\n**Password:** ||${db.password ?? '—'}||`,
+            tr('database.listTitle', { server: srv.server.name }),
+            `${tr('database.created', { name: db.name, server: srv.server.name })}\n**Host:** ${code(`${db.host}:${db.port}`)} · **User:** ${code(db.username)} · **Password:** ||${db.password ?? '—'}||`,
             { ephemeral: true },
           ),
         );
@@ -233,8 +233,8 @@ export const databaseCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('database.listTitle'),
-            `${tr('database.passwordRotated')}\n**New Password:** ||${nextPw ?? '—'}||`,
+            tr('database.listTitle', { server: srv.server.name }),
+            `${tr('database.passwordRotated', { name: dbUuid.slice(0, 8) })}\n**New Password:** ||${nextPw ?? '—'}||`,
             { ephemeral: true },
           ),
         );
@@ -260,7 +260,12 @@ export const databaseCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('database.listTitle'), tr('database.deleted'), { ephemeral: true }),
+          buildSuccessCard(
+            tr,
+            tr('database.listTitle', { server: srv.server.name }),
+            tr('database.deleted', { name: dbUuid.slice(0, 8) }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -286,14 +291,14 @@ export const databaseCommand: CommandModule = {
               : page.data
                   .map(
                     (i) =>
-                      `• **${i.name}** (${code(i.type)}) — ${i.memory}MB RAM / ${mb(i.disk * 1024 * 1024)} Disk • UUID: ${code(i.uuid)}`,
+                      `• **${i.name}** (${code(i.type)}) — ${i.memory}MB RAM / ${mb(i.disk * 1024 * 1024)} Disk · ${code(i.uuid)}`,
                   )
                   .join('\n');
           const first = page.data[0];
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('database.instancesTitle')} — ${srv.server.name}`,
+              title: tr('database.instancesTitle', { server: srv.server.name }),
               body,
               accentColor: BRANDING.colors.primary,
               tr,
@@ -331,7 +336,7 @@ export const databaseCommand: CommandModule = {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('database.instancesTitle')} Logs`,
+              title: `${tr('database.instancesTitle', { server: srv.server.name })} — Logs`,
               body: `\`\`\`\n${truncateTextDisplay(logs.replace(/```/g, '`\u200b``'), 2500)}\n\`\`\``,
               accentColor: BRANDING.colors.primary,
               tr,
@@ -352,8 +357,8 @@ export const databaseCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('database.instancesTitle'),
-            tr('database.instancePowerSent', { action }),
+            tr('database.instancesTitle', { server: srv.server.name }),
+            tr('database.instancePowerSent', { action, instance: instanceUuid.slice(0, 8) }),
             { ephemeral: true },
           ),
         );
@@ -373,6 +378,7 @@ export const databaseCommand: CommandModule = {
           requiredServerOption(interaction),
         );
         if (!srv) return;
+        const explorerTitle = tr('database.explorerTitle', { database: dbUuid.slice(0, 8) });
 
         if (!query) {
           const schema = await srv.access.client.databases.explorerSchema(
@@ -393,7 +399,7 @@ export const databaseCommand: CommandModule = {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('database.explorerTitle')} — Schema`,
+              title: explorerTitle,
               body,
               accentColor: BRANDING.colors.primary,
               tr,
@@ -414,7 +420,7 @@ export const databaseCommand: CommandModule = {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: tr('database.explorerTitle'),
+              title: explorerTitle,
               body: tr('database.explorerNoRows'),
               accentColor: BRANDING.colors.muted,
               tr,
@@ -432,7 +438,7 @@ export const databaseCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: tr('database.explorerTitle'),
+            title: explorerTitle,
             body: `\`\`\`\n${truncateTextDisplay(`${header}\n${'-'.repeat(Math.min(60, header.length))}\n${rowsText}`, 2400)}\n\`\`\``,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -466,8 +472,8 @@ export const databaseCommand: CommandModule = {
         interaction,
         buildSuccessCard(
           tr,
-          tr('database.instancesTitle'),
-          tr('database.instancePowerSent', { action }),
+          tr('database.instancesTitle', { server: srv.server.name }),
+          tr('database.instancePowerSent', { action, instance: instanceUuid.slice(0, 8) }),
           { ephemeral: true },
         ),
       );

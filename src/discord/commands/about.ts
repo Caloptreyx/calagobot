@@ -19,12 +19,11 @@ import {
   addCardFooter,
   buildV2Payload,
   createCardContainer,
-  SeparatorSpacingSize,
-  UI_ICONS,
 } from '../ui/v2.js';
 import { code, deferOnce, runCommand } from './_shared.js';
 
 const GITHUB_REPO_URL = 'https://github.com/Caloptreyx/calagobot';
+const TOTAL_COMMAND_GROUPS = 13;
 
 function formatUptime(totalSeconds: number): string {
   const days = Math.floor(totalSeconds / 86400);
@@ -51,13 +50,13 @@ export const aboutCommand: CommandModule = {
       const uptimeSec = Math.max(0, Math.floor((Date.now() - ctx.startedAt) / 1000));
       const ping = Math.max(0, Math.round(ctx.client.ws.ping));
       const guilds = ctx.client.guilds.cache.size;
+      const activeConsoles = ctx.consoles.listAllSessions().length;
       const panelUrl = await resolvePanelUrlForInteraction(interaction, ctx);
       const avatarUrl = ctx.client.user?.displayAvatarURL({ size: 256 });
 
       const headerLines = [
-        `## ${UI_ICONS.info} ${tr('help.aboutTitle')}`,
+        `## ${tr('help.aboutTitle')}`,
         tr('help.aboutDesc'),
-        `-# v${BRANDING.version} · Made by ${BRANDING.author}`,
       ].join('\n');
 
       const container = createCardContainer(BRANDING.colors.primary);
@@ -74,24 +73,15 @@ export const aboutCommand: CommandModule = {
         container.addTextDisplayComponents((t) => t.setContent(headerLines));
       }
 
-      container
-        .addSeparatorComponents((s) =>
-          s.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
-        )
-        .addTextDisplayComponents((t) =>
-          t.setContent(
-            [
-              `${UI_ICONS.stats} **${tr('help.aboutStatus')}**`,
-              `╰ Ping ${code(`${ping}ms`)} · Uptime ${code(formatUptime(uptimeSec))} · Servers ${code(String(guilds))} · Languages ${code(String(SUPPORTED_LOCALES.length))}`,
-              '',
-              `${UI_ICONS.login} **${tr('help.aboutGettingStarted')}**`,
-              `╰ ${tr('help.aboutGettingStartedText')}`,
-            ].join('\n'),
-          ),
-        )
-        .addSeparatorComponents((s) =>
-          s.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
-        );
+      container.addTextDisplayComponents((t) =>
+        t.setContent(
+          [
+            `**${tr('help.aboutStatus')}:** Version ${code(`v${BRANDING.version}`)} · Ping ${code(`${ping}ms`)} · ${tr('common.uptime')} ${code(formatUptime(uptimeSec))}`,
+            `**Runtime:** Guilds ${code(String(guilds))} · Consoles ${code(String(activeConsoles))} · Commands ${code(String(TOTAL_COMMAND_GROUPS))} · Languages ${code(String(SUPPORTED_LOCALES.length))}`,
+            `**${tr('help.aboutGettingStarted')}:** ${tr('help.aboutGettingStartedText')}`,
+          ].join('\n'),
+        ),
+      );
 
       const linkRow = new ActionRowBuilder<ButtonBuilder>();
       if (panelUrl) {
@@ -99,7 +89,6 @@ export const aboutCommand: CommandModule = {
           new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
             .setLabel(tr('help.btnPanel'))
-            .setEmoji(UI_ICONS.console)
             .setURL(panelUrl),
         );
       }
@@ -107,22 +96,19 @@ export const aboutCommand: CommandModule = {
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
           .setLabel(tr('help.btnGitHub'))
-          .setEmoji(UI_ICONS.oauth)
           .setURL(GITHUB_REPO_URL),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
           .setLabel(tr('help.btnTerms'))
-          .setEmoji(UI_ICONS.file)
           .setURL(`${ctx.env.PUBLIC_BASE_URL}/tos`),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
           .setLabel(tr('help.btnPrivacy'))
-          .setEmoji(UI_ICONS.lock)
           .setURL(`${ctx.env.PUBLIC_BASE_URL}/privacy`),
       );
       container.addActionRowComponents(linkRow);
 
-      addCardFooter(container, tr, '/help • /language');
+      addCardFooter(container, tr, `${tr('brand.madeBy')} · /help · /language`);
 
       await sendV2Response(interaction, buildV2Payload([container], { ephemeral: false }));
     });

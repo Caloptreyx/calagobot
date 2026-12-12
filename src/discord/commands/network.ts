@@ -18,10 +18,11 @@ import {
 } from 'discord.js';
 import type { FirewallRule, FirewallRuleAction, FirewallRuleProtocol } from '../../calagopus/index.js';
 import { BRANDING } from '../../config/branding.js';
+import { truncateForDiscord } from '../../i18n/discord-localizations.js';
 import { autocompleteServers, sendV2Response, type BotContext } from '../context.js';
 import type { CommandModule } from '../types.js';
 import { encodeCustomId, type DecodedCustomId } from '../ui/custom-id.js';
-import { buildErrorCard, buildNoticeCard, buildSuccessCard, UI_ICONS } from '../ui/v2.js';
+import { buildErrorCard, buildNoticeCard, buildSuccessCard } from '../ui/v2.js';
 import {
   audit,
   code,
@@ -116,7 +117,7 @@ export const networkCommand: CommandModule = {
               : page.data
                   .map(
                     (a) =>
-                      `• ${a.is_primary ? '⭐ ' : ''}${code(`${a.ip_alias || a.ip}:${a.port}`)}` +
+                      `• ${code(`${a.ip_alias || a.ip}:${a.port}`)}${a.is_primary ? ' **(primary)**' : ''}` +
                       (a.notes ? ` — ${a.notes}` : '') +
                       ` (${code(a.uuid.slice(0, 8))})`,
                   )
@@ -124,7 +125,7 @@ export const networkCommand: CommandModule = {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('network.allocationsTitle')} — ${srv.server.name}`,
+              title: tr('network.allocationsTitle', { server: srv.server.name }),
               body,
               accentColor: BRANDING.colors.primary,
               tr,
@@ -133,7 +134,6 @@ export const networkCommand: CommandModule = {
                 new ButtonBuilder()
                   .setCustomId(encodeCustomId('net', 'assign', srv.server.uuid))
                   .setLabel(tr('network.assignAllocation'))
-                  .setEmoji(UI_ICONS.add)
                   .setStyle(ButtonStyle.Primary),
               ],
             }),
@@ -143,6 +143,7 @@ export const networkCommand: CommandModule = {
 
         if (action === 'assign') {
           const created = await srv.access.client.network.createAllocation(srv.server.uuid);
+          const addr = `${created.ip_alias || created.ip}:${created.port}`;
           await audit(ctx, interaction, 'network.allocation.create', {
             panelUrl: srv.access.panelUrl,
             serverUuid: srv.server.uuid,
@@ -152,8 +153,8 @@ export const networkCommand: CommandModule = {
             interaction,
             buildSuccessCard(
               tr,
-              tr('network.allocationsTitle'),
-              `${tr('network.allocationCreated')}: ${code(`${created.ip_alias || created.ip}:${created.port}`)}`,
+              tr('network.allocationsTitle', { server: srv.server.name }),
+              tr('network.allocationCreated', { address: addr, server: srv.server.name }),
               { ephemeral: true },
             ),
           );
@@ -176,8 +177,11 @@ export const networkCommand: CommandModule = {
             interaction,
             buildSuccessCard(
               tr,
-              tr('network.allocationsTitle'),
-              tr('network.allocationPrimarySet'),
+              tr('network.allocationsTitle', { server: srv.server.name }),
+              tr('network.allocationPrimarySet', {
+                address: allocUuid.slice(0, 8),
+                server: srv.server.name,
+              }),
               { ephemeral: true },
             ),
           );
@@ -190,9 +194,12 @@ export const networkCommand: CommandModule = {
           });
           await sendV2Response(
             interaction,
-            buildSuccessCard(tr, tr('network.allocationsTitle'), tr('common.ok'), {
-              ephemeral: true,
-            }),
+            buildSuccessCard(
+              tr,
+              tr('network.allocationsTitle', { server: srv.server.name }),
+              `${tr('common.ok')} — ${code(allocUuid.slice(0, 8))}`,
+              { ephemeral: true },
+            ),
           );
           return;
         }
@@ -201,9 +208,15 @@ export const networkCommand: CommandModule = {
           await srv.access.client.network.deleteAllocation(srv.server.uuid, allocUuid);
           await sendV2Response(
             interaction,
-            buildSuccessCard(tr, tr('network.allocationsTitle'), tr('network.allocationDeleted'), {
-              ephemeral: true,
-            }),
+            buildSuccessCard(
+              tr,
+              tr('network.allocationsTitle', { server: srv.server.name }),
+              tr('network.allocationDeleted', {
+                address: allocUuid.slice(0, 8),
+                server: srv.server.name,
+              }),
+              { ephemeral: true },
+            ),
           );
         }
         return;
@@ -220,10 +233,11 @@ export const networkCommand: CommandModule = {
         );
         if (!srv) return;
         const fw = await srv.access.client.network.getFirewall(srv.server.uuid);
+        const firewallTitle = tr('network.firewallTitle', { server: srv.server.name });
         if (fw.supported === false) {
           await sendV2Response(
             interaction,
-            buildErrorCard(tr, tr('network.firewallTitle'), tr('network.firewallUnsupported'), true),
+            buildErrorCard(tr, firewallTitle, tr('network.firewallUnsupported'), true),
           );
           return;
         }
@@ -233,13 +247,13 @@ export const networkCommand: CommandModule = {
             : fw.rules
                 .map(
                   (r, i) =>
-                    `${i + 1}. **${r.action.toUpperCase()}** ${(r.protocols ?? ['tcp', 'udp']).join('/')} ports: ${code((r.ports ?? []).join(',') || '*')} sources: ${code((r.sources ?? []).join(',') || '*')}`,
+                    `${i + 1}. **${r.action.toUpperCase()}** ${(r.protocols ?? ['tcp', 'udp']).join('/')} · ports ${code((r.ports ?? []).join(',') || '*')} · sources ${code((r.sources ?? []).join(',') || '*')}`,
                 )
                 .join('\n');
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('network.firewallTitle')} — ${srv.server.name}`,
+            title: firewallTitle,
             body: `**Allocation Ports:** ${code(fw.allocation_ports.join(', ') || 'None')}\n\n${rulesText}`,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -248,7 +262,6 @@ export const networkCommand: CommandModule = {
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('net', 'fwadd', srv.server.uuid))
                 .setLabel(tr('network.addFirewallRule'))
-                .setEmoji(UI_ICONS.firewall)
                 .setStyle(ButtonStyle.Primary),
             ],
           }),
@@ -267,13 +280,14 @@ export const networkCommand: CommandModule = {
           requiredServerOption(interaction),
         );
         if (!srv) return;
+        const tunnelTitle = tr('network.tunnelTitle', { server: srv.server.name });
 
         if (action === 'status') {
           const tun = await srv.access.client.network.getTunnel(srv.server.uuid);
           if (!tun.supported) {
             await sendV2Response(
               interaction,
-              buildErrorCard(tr, tr('network.tunnelTitle'), tr('network.tunnelUnsupported'), true),
+              buildErrorCard(tr, tunnelTitle, tr('network.tunnelUnsupported'), true),
             );
             return;
           }
@@ -281,13 +295,13 @@ export const networkCommand: CommandModule = {
             ? [
                 `**Tunnel:** ${tun.tunnel.name} (${code(tun.tunnel.alias)})`,
                 `**Address:** ${code(tun.tunnel.address ?? 'Pending')}`,
-                `**Exposed Ports:** \`${tun.ports.length}\` • **Outgoing Peers:** \`${tun.outgoing.length}\` • **Incoming Peers:** \`${tun.incoming.length}\``,
+                `**Exposed Ports:** \`${tun.ports.length}\` · **Outgoing:** \`${tun.outgoing.length}\` · **Incoming:** \`${tun.incoming.length}\``,
               ].join('\n')
             : 'No Tundra tunnel active on this server.';
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('network.tunnelTitle')} — ${srv.server.name}`,
+              title: tunnelTitle,
               body,
               accentColor: BRANDING.colors.primary,
               tr,
@@ -304,8 +318,11 @@ export const networkCommand: CommandModule = {
             interaction,
             buildSuccessCard(
               tr,
-              tr('network.tunnelTitle'),
-              `${tr('network.tunnelCreated')}: **${created.name}** (${code(created.alias)})`,
+              tunnelTitle,
+              tr('network.tunnelCreated', {
+                tunnel: `${created.name} (${created.alias})`,
+                server: srv.server.name,
+              }),
               { ephemeral: true },
             ),
           );
@@ -315,9 +332,12 @@ export const networkCommand: CommandModule = {
         await srv.access.client.network.deleteTunnel(srv.server.uuid);
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('network.tunnelTitle'), tr('network.tunnelDeleted'), {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tunnelTitle,
+            tr('network.tunnelDeleted', { tunnel: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
       }
     });
@@ -337,12 +357,13 @@ export const networkCommand: CommandModule = {
         const srv = await withServerAccess(interaction, ctx, tr, 'network.manage', serverUuid);
         if (!srv) return;
         const created = await srv.access.client.network.createAllocation(serverUuid);
+        const addr = `${created.ip_alias || created.ip}:${created.port}`;
         await sendV2Response(
           interaction,
           buildSuccessCard(
             tr,
-            tr('network.allocationsTitle'),
-            `${tr('network.allocationCreated')}: ${code(`${created.ip_alias || created.ip}:${created.port}`)}`,
+            tr('network.allocationsTitle', { server: srv.server.name }),
+            tr('network.allocationCreated', { address: addr, server: srv.server.name }),
             { ephemeral: true },
           ),
         );
@@ -352,7 +373,7 @@ export const networkCommand: CommandModule = {
       if (decoded.action === 'fwadd') {
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('net', 'fwmodal', serverUuid))
-          .setTitle(tr('network.firewallTitle'))
+          .setTitle(truncateForDiscord(tr('network.addFirewallRule'), 45))
           .addLabelComponents(
             new LabelBuilder()
               .setLabel('Action')
@@ -445,9 +466,12 @@ export const networkCommand: CommandModule = {
       });
       await sendV2Response(
         interaction,
-        buildSuccessCard(tr, tr('network.firewallTitle'), tr('network.firewallUpdated'), {
-          ephemeral: true,
-        }),
+        buildSuccessCard(
+          tr,
+          tr('network.firewallTitle', { server: srv.server.name }),
+          tr('network.firewallUpdated', { server: srv.server.name }),
+          { ephemeral: true },
+        ),
       );
     });
   },

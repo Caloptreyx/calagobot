@@ -18,12 +18,12 @@ import {
 } from 'discord.js';
 import type { CalagopusClient, DirectoryEntry } from '../../calagopus/index.js';
 import { BRANDING } from '../../config/branding.js';
+import { truncateForDiscord } from '../../i18n/discord-localizations.js';
 import type { Translator } from '../../i18n/index.js';
 import { autocompleteServers, sendV2Response, type BotContext } from '../context.js';
 import type { CommandModule } from '../types.js';
 import { encodeCustomId, type DecodedCustomId } from '../ui/custom-id.js';
 import {
-  addCardFooter,
   buildErrorCard,
   buildNoticeCard,
   buildSuccessCard,
@@ -102,8 +102,8 @@ async function renderBrowsePayload(
   const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
       t.setContent(
-        `## ${tr('files.browseTitle')} — ${serverName}\n` +
-          `**Path:** ${code(dir)} • ${tr('common.pageOf', { page: res.entries.page, total: totalPages })}\n\n` +
+        `## ${tr('files.browseTitle', { server: serverName, path: dir })}\n` +
+          `-# ${tr('common.pageOf', { page: res.entries.page, total: totalPages })}\n\n` +
           truncateTextDisplay(lines, 2800),
       ),
     )
@@ -112,30 +112,25 @@ async function renderBrowsePayload(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('file', 'up', navToken))
           .setLabel(tr('files.upButton'))
-          .setEmoji(UI_ICONS.up)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(dir === '/'),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('file', 'prev', navToken))
           .setLabel(tr('common.previous'))
-          .setEmoji(UI_ICONS.prev)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(res.entries.page <= 1),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('file', 'next', navToken))
           .setLabel(tr('common.next'))
-          .setEmoji(UI_ICONS.next)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(res.entries.page >= totalPages),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('file', 'upmodal', navToken))
           .setLabel(tr('files.uploadButton'))
-          .setEmoji(UI_ICONS.upload)
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('file', 'mkdir', navToken))
           .setLabel(tr('files.newFolderButton'))
-          .setEmoji(UI_ICONS.folder)
           .setStyle(ButtonStyle.Secondary),
       ),
     );
@@ -158,7 +153,6 @@ async function renderBrowsePayload(
     );
   }
 
-  addCardFooter(container, tr);
   return buildV2Payload([container], { ephemeral });
 }
 
@@ -286,7 +280,7 @@ export const filesCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('files.readTitle')} — ${code(path)}`,
+            title: tr('files.readTitle', { path }),
             body: `\`\`\`\n${truncateTextDisplay(content.replace(/```/g, '`\u200b``'), 2600)}\n\`\`\``,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -318,17 +312,22 @@ export const filesCommand: CommandModule = {
         if (existing.length > 4000) {
           await sendV2Response(
             interaction,
-            buildErrorCard(tr, tr('common.errorTitle'), tr('files.tooLarge'), true),
+            buildErrorCard(
+              tr,
+              tr('common.errorTitle'),
+              tr('files.tooLarge', { path, size: mb(Buffer.byteLength(existing, 'utf8')) }),
+              true,
+            ),
           );
           return;
         }
         const tok = navTokens.put({ serverUuid: srv.server.uuid, directory: path, page: 1, selectedFile: path });
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('file', 'editmodal', tok))
-          .setTitle(tr('files.editModalTitle'))
+          .setTitle(truncateForDiscord(tr('files.editModalTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(`${tr('files.editContentLabel')} (${path.slice(0, 30)})`)
+              .setLabel(truncateForDiscord(`${tr('files.editContentLabel')} (${path})`, 45))
               .setTextInputComponent(
                 new TextInputBuilder()
                   .setCustomId('content')
@@ -354,10 +353,10 @@ export const filesCommand: CommandModule = {
         const tok = navTokens.put({ serverUuid: srv.server.uuid, directory: dir, page: 1 });
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('file', 'upSubmit', tok))
-          .setTitle(tr('files.uploadModalTitle'))
+          .setTitle(truncateForDiscord(tr('files.uploadModalTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(`${tr('files.uploadLabel')} → ${dir}`)
+              .setLabel(truncateForDiscord(`${tr('files.uploadLabel')} → ${dir}`, 45))
               .setFileUploadComponent(
                 new FileUploadBuilder().setCustomId('upload_file').setMaxValues(1).setRequired(true),
               ),
@@ -402,7 +401,7 @@ export const filesCommand: CommandModule = {
 
         const lines =
           res.entries.length === 0
-            ? tr('files.searchEmpty')
+            ? tr('files.searchEmpty', { query })
             : res.entries
                 .slice(0, 20)
                 .map((e) => `${e.directory ? '📁' : '📄'} ${code(e.name)} (${mb(e.size)})`)
@@ -410,7 +409,7 @@ export const filesCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('files.searchTitle')} — ${code(query)}`,
+            title: `${tr('files.searchTitle', { server: srv.server.name })} — ${code(query)}`,
             body: lines,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -431,11 +430,12 @@ export const filesCommand: CommandModule = {
         );
         if (!srv) return;
         const page = await srv.access.client.files.listTrash(srv.server.uuid, 1, 15);
+        const trashTitle = tr('files.trashTitle', { server: srv.server.name });
         if (page.data.length === 0) {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${tr('files.trashTitle')} — ${srv.server.name}`,
+              title: trashTitle,
               body: tr('files.trashEmpty'),
               accentColor: BRANDING.colors.muted,
               tr,
@@ -448,7 +448,7 @@ export const filesCommand: CommandModule = {
         const container = createCardContainer(BRANDING.colors.warning)
           .addTextDisplayComponents((t) =>
             t.setContent(
-              `## ${tr('files.trashTitle')} — ${srv.server.name}\n` +
+              `## ${trashTitle}\n` +
                 page.data.map((e) => `• ${code(`${e.path}/${e.name}`)} (${mb(e.size)})`).join('\n'),
             ),
           )
@@ -472,10 +472,10 @@ export const filesCommand: CommandModule = {
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('file', 'emptytrash', tok))
                 .setLabel(tr('files.emptyTrashButton'))
+                .setEmoji(UI_ICONS.trash)
                 .setStyle(ButtonStyle.Danger),
             ),
           );
-        addCardFooter(container, tr);
         await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
@@ -499,13 +499,13 @@ export const filesCommand: CommandModule = {
                 .slice(0, 15)
                 .map(
                   (r) =>
-                    `• Rev #${r.id} — ${mb(r.size)} • ${r.user?.username ?? 'System'}${r.is_snapshot ? ' `[Snapshot]`' : ''}`,
+                    `• Rev #${r.id} — ${mb(r.size)} · ${r.user?.username ?? 'System'}${r.is_snapshot ? ' `[Snapshot]`' : ''}`,
                 )
                 .join('\n');
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('files.revisionsTitle')} — ${code(path)}`,
+            title: tr('files.revisionsTitle', { path }),
             body,
             accentColor: BRANDING.colors.primary,
             tr,
@@ -555,8 +555,8 @@ export const filesCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: `${tr('files.diskUsageTitle')} — ${srv.server.name}`,
-            body: `**Path:** ${code(dir)} • **Used:** ${code(mb(resources.disk_bytes || sizes.size))}`,
+            title: tr('files.diskUsageTitle', { server: srv.server.name }),
+            body: `**Path:** ${code(dir)} · **Used:** ${code(mb(resources.disk_bytes || sizes.size))}`,
             accentColor: BRANDING.colors.primary,
             tr,
             imageAttachmentName: 'disk.png',
@@ -613,10 +613,10 @@ export const filesCommand: CommandModule = {
       if (decoded.action === 'upmodal') {
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('file', 'upSubmit', tok!))
-          .setTitle(tr('files.uploadModalTitle'))
+          .setTitle(truncateForDiscord(tr('files.uploadModalTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(`${tr('files.uploadLabel')} → ${state.directory}`)
+              .setLabel(truncateForDiscord(`${tr('files.uploadLabel')} → ${state.directory}`, 45))
               .setFileUploadComponent(
                 new FileUploadBuilder().setCustomId('upload_file').setMaxValues(1).setRequired(true),
               ),
@@ -631,7 +631,7 @@ export const filesCommand: CommandModule = {
           .setTitle('Create Directory')
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(`Folder name inside ${state.directory}`)
+              .setLabel(truncateForDiscord(`Folder name inside ${state.directory}`, 45))
               .setTextInputComponent(
                 new TextInputBuilder().setCustomId('name').setStyle(TextInputStyle.Short).setRequired(true),
               ),
@@ -649,16 +649,24 @@ export const filesCommand: CommandModule = {
         if (existing.length > 4000) {
           await sendV2Response(
             interaction,
-            buildErrorCard(tr, tr('common.errorTitle'), tr('files.tooLarge'), true),
+            buildErrorCard(
+              tr,
+              tr('common.errorTitle'),
+              tr('files.tooLarge', {
+                path: state.selectedFile,
+                size: mb(Buffer.byteLength(existing, 'utf8')),
+              }),
+              true,
+            ),
           );
           return;
         }
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('file', 'editmodal', tok!))
-          .setTitle(tr('files.editModalTitle'))
+          .setTitle(truncateForDiscord(tr('files.editModalTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
-              .setLabel(state.selectedFile.slice(0, 45))
+              .setLabel(truncateForDiscord(state.selectedFile, 45))
               .setTextInputComponent(
                 new TextInputBuilder()
                   .setCustomId('content')
@@ -681,8 +689,8 @@ export const filesCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildNoticeCard({
-            title: tr('files.downloadReady'),
-            body: code(state.selectedFile),
+            title: tr('files.readTitle', { path: state.selectedFile }),
+            body: tr('files.downloadReady', { path: state.selectedFile }),
             accentColor: BRANDING.colors.primary,
             tr,
             ephemeral: true,
@@ -708,9 +716,12 @@ export const filesCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('files.browseTitle'), tr('files.deletedSuccess'), {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('files.browseTitle', { server: srv.server.name, path: dir }),
+            tr('files.deletedSuccess', { path: state.selectedFile, server: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -724,8 +735,8 @@ export const filesCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('files.trashTitle'),
-            `${tr('files.deletedSuccess')} (${res.deleted})`,
+            tr('files.trashTitle', { server: srv.server.name }),
+            `${tr('files.trashEmpty')} (${res.deleted})`,
             { ephemeral: true },
           ),
         );
@@ -752,9 +763,12 @@ export const filesCommand: CommandModule = {
         await srv.access.client.files.restoreTrash(srv.server.uuid, [{ uuid: val, path: '/' }], false);
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('files.trashTitle'), tr('files.trashRestored'), {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('files.trashTitle', { server: srv.server.name }),
+            tr('files.trashRestored', { path: val.slice(0, 8) }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -798,7 +812,7 @@ export const filesCommand: CommandModule = {
           .getContents(srv.server.uuid, fullPath)
           .catch(() => '');
         const card = buildNoticeCard({
-          title: `${tr('files.readTitle')} — ${code(fullPath)}`,
+          title: tr('files.readTitle', { path: fullPath }),
           body: preview
             ? `\`\`\`\n${truncateTextDisplay(preview.replace(/```/g, '`\u200b``'), 2200)}\n\`\`\``
             : `*Binary or empty file (${mb(entry?.size ?? 0)})*`,
@@ -817,6 +831,7 @@ export const filesCommand: CommandModule = {
             new ButtonBuilder()
               .setCustomId(encodeCustomId('file', 'delbtn', fileTok))
               .setLabel('Delete')
+              .setEmoji(UI_ICONS.trash)
               .setStyle(ButtonStyle.Danger),
           ],
         });
@@ -848,9 +863,12 @@ export const filesCommand: CommandModule = {
         });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('files.readTitle'), tr('files.savedSuccess'), {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('files.readTitle', { path: state.selectedFile }),
+            tr('files.savedSuccess', { path: state.selectedFile, server: srv.server.name }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -862,7 +880,7 @@ export const filesCommand: CommandModule = {
           interaction,
           buildSuccessCard(
             tr,
-            tr('files.browseTitle'),
+            tr('files.browseTitle', { server: srv.server.name, path: state.directory }),
             `Created folder ${code(joinPath(state.directory, name))}.`,
             { ephemeral: true },
           ),
@@ -899,7 +917,10 @@ export const filesCommand: CommandModule = {
           buildSuccessCard(
             tr,
             tr('files.uploadModalTitle'),
-            `${tr('files.uploadedSuccess')} (${code(joinPath(state.directory, attachment.name))})`,
+            tr('files.uploadedSuccess', {
+              path: joinPath(state.directory, attachment.name),
+              server: srv.server.name,
+            }),
             { ephemeral: true },
           ),
         );

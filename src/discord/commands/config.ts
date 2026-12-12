@@ -17,7 +17,7 @@ import { ADMIN_API_KEY_ENCRYPTION_CONTEXT } from '../../acl/index.js';
 import { CalagopusClient, normalizePanelUrl } from '../../calagopus/index.js';
 import { BRANDING } from '../../config/branding.js';
 import type { GuildAuthMode } from '../../db/index.js';
-import { isSupportedLocale, normalizeLocaleCode } from '../../i18n/index.js';
+import { LOCALE_BY_CODE, isSupportedLocale, normalizeLocaleCode } from '../../i18n/index.js';
 import { encryptSecret } from '../../lib/crypto.js';
 import {
   autocompleteLocales,
@@ -27,7 +27,7 @@ import {
 } from '../context.js';
 import type { CommandModule } from '../types.js';
 import { encodeCustomId, type DecodedCustomId } from '../ui/custom-id.js';
-import { buildErrorCard, buildNoticeCard, buildSuccessCard, UI_ICONS } from '../ui/v2.js';
+import { buildErrorCard, buildNoticeCard, buildSuccessCard } from '../ui/v2.js';
 import { audit, code, deferOnce, runCommand } from './_shared.js';
 
 export const configCommand: CommandModule = {
@@ -144,12 +144,12 @@ export const configCommand: CommandModule = {
         const body = [
           `**Panel URL:** ${code(guild?.panelUrl ?? ctx.env.DEFAULT_PANEL_URL ?? 'Not set')}`,
           `**Auth Mode:** ${code(guild?.authMode ?? 'consent_only')}`,
-          `**OAuth Provider UUID:** ${code(guild?.oauthProviderUuid ?? ctx.env.DEFAULT_OAUTH_PROVIDER_UUID ?? 'None')}`,
-          `**Guild Admin Key:** ${guild?.adminApiKeyEncrypted ? '✅ Configured (encrypted)' : '❌ Not set'}`,
+          `**OAuth Provider:** ${code(guild?.oauthProviderUuid ?? ctx.env.DEFAULT_OAUTH_PROVIDER_UUID ?? 'None')}`,
+          `**Admin Key:** ${guild?.adminApiKeyEncrypted ? 'Configured (encrypted)' : 'Not set'}`,
           `**Audit Channel:** ${guild?.auditChannelId ? `<#${guild.auditChannelId}>` : tr('common.disabled')}`,
           `**Default Locale:** ${code(guild?.defaultLocale ?? ctx.env.DEFAULT_LOCALE)}`,
           `**Thread Console:** ${guild?.allowThreadConsole || ctx.env.ENABLE_THREAD_CONSOLE ? tr('common.enabled') : tr('common.disabled')}`,
-          `**Maintenance Mode:** ${maint?.value === '1' ? tr('common.enabled') : tr('common.disabled')}`,
+          `**Maintenance:** ${maint?.value === '1' ? tr('common.enabled') : tr('common.disabled')}`,
         ].join('\n');
 
         await sendV2Response(
@@ -164,7 +164,6 @@ export const configCommand: CommandModule = {
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('cfg', 'admkey'))
                 .setLabel(tr('config.setAdminKeyButton'))
-                .setEmoji(UI_ICONS.login)
                 .setStyle(ButtonStyle.Secondary),
             ],
           }),
@@ -193,9 +192,12 @@ export const configCommand: CommandModule = {
         await audit(ctx, interaction, 'config.panel', { panelUrl: normalized });
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('config.viewTitle'), `${tr('config.panelUpdated')}: ${code(normalized)}`, {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('config.viewTitle'),
+            tr('config.panelUpdated', { panel: normalized }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -216,9 +218,9 @@ export const configCommand: CommandModule = {
           buildSuccessCard(
             tr,
             tr('config.viewTitle'),
-            `${tr('config.oauthUpdated')} (${code(authMode)})` +
+            tr('config.oauthUpdated', { mode: authMode }) +
               (authMode === 'oauth_impersonate'
-                ? '\n\nEnsure a **Guild Admin Key** (with `oauth-providers.read` & `users.impersonate`) is set via the button below.'
+                ? '\n\nSet a **Guild Admin Key** (with `oauth-providers.read` & `users.impersonate`) below.'
                 : ''),
             {
               ephemeral: true,
@@ -248,7 +250,9 @@ export const configCommand: CommandModule = {
           buildSuccessCard(
             tr,
             tr('config.viewTitle'),
-            `${tr('config.auditChannelUpdated')} ${channel ? `<#${channel.id}>` : `(${tr('common.disabled')})`}`,
+            tr('config.auditChannelUpdated', {
+              channel: channel ? `<#${channel.id}>` : tr('common.disabled'),
+            }),
             { ephemeral: true },
           ),
         );
@@ -266,12 +270,16 @@ export const configCommand: CommandModule = {
           return;
         }
         await ctx.repos.guilds.upsert({ guildId, defaultLocale: normalized });
+        const meta = LOCALE_BY_CODE[normalized];
         await sendV2Response(
           interaction,
           buildSuccessCard(
             tr,
             tr('config.viewTitle'),
-            `${tr('config.languageUpdated')} (${code(normalized)})`,
+            tr('config.languageUpdated', {
+              language: `${meta.nativeName} (${meta.englishName})`,
+              code: normalized,
+            }),
             { ephemeral: true },
           ),
         );
@@ -303,7 +311,9 @@ export const configCommand: CommandModule = {
           buildSuccessCard(
             tr,
             tr('config.viewTitle'),
-            `${tr('config.maintenanceToggled')} (${enabled ? tr('common.enabled') : tr('common.disabled')})`,
+            tr('config.maintenanceToggled', {
+              state: enabled ? tr('common.enabled') : tr('common.disabled'),
+            }),
             { ephemeral: true },
           ),
         );

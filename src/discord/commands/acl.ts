@@ -27,7 +27,6 @@ import {
 import type { CommandModule } from '../types.js';
 import { encodeCustomId, type DecodedCustomId } from '../ui/custom-id.js';
 import {
-  addCardFooter,
   buildErrorCard,
   buildNoticeCard,
   buildSuccessCard,
@@ -353,7 +352,6 @@ export const aclCommand: CommandModule = {
                 ),
             ),
           );
-        addCardFooter(container, tr);
         await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
         return;
       }
@@ -453,7 +451,7 @@ export const aclCommand: CommandModule = {
           buildNoticeCard({
             title: tr('acl.mappingListTitle'),
             body,
-            accentColor: BRANDING.colors.admin,
+            accentColor: BRANDING.colors.primary,
             tr,
             ephemeral: true,
           }),

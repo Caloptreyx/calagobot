@@ -28,7 +28,7 @@ import {
 } from '../../calagopus/index.js';
 import { BRANDING } from '../../config/branding.js';
 import type { Translator } from '../../i18n/index.js';
-import { buildDiscordLocalizations } from '../../i18n/discord-localizations.js';
+import { buildDiscordLocalizations, truncateForDiscord } from '../../i18n/discord-localizations.js';
 import {
   authorizeInteraction,
   createLoginUrl,
@@ -40,13 +40,11 @@ import {
 import type { CommandModule } from '../types.js';
 import { decodeCustomId, encodeCustomId, type DecodedCustomId } from '../ui/custom-id.js';
 import {
-  addCardFooter,
   buildErrorCard,
   buildNoticeCard,
   buildSuccessCard,
   buildV2Payload,
   createCardContainer,
-  SeparatorSpacingSize,
   truncateTextDisplay,
   UI_ICONS,
 } from '../ui/v2.js';
@@ -106,10 +104,10 @@ function buildDmLoginCard(
 
   const container = createCardContainer(BRANDING.colors.primary).addTextDisplayComponents((t) =>
     t.setContent(
-      `## ${UI_ICONS.login} ${tr('auth.loginTitle')}\n${tr('auth.loginDesc')}\n\n` +
-        `**Panel:** ${panelUrl ? code(panelUrl) : '*Not set — click Custom Panel URL below*'}\n` +
+      `## ${tr('auth.loginTitle')}\n${tr('auth.loginDesc')}\n\n` +
+        `**Panel:** ${panelUrl ? code(panelUrl) : '*Not set — select Custom Panel URL below*'}\n` +
         `**Preset:** ${code(preset)} — ${presetDesc}\n` +
-        `**Scopes:** User \`${counts.userPermissions.length}\` • Server \`${counts.serverPermissions.length}\` • Admin \`${counts.adminPermissions.length}\``,
+        `**Scopes:** User \`${counts.userPermissions.length}\` · Server \`${counts.serverPermissions.length}\` · Admin \`${counts.adminPermissions.length}\``,
     ),
   );
 
@@ -119,7 +117,6 @@ function buildDmLoginCard(
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)
         .setLabel(tr('auth.loginButton'))
-        .setEmoji(UI_ICONS.login)
         .setURL(loginUrl),
     );
   }
@@ -128,7 +125,6 @@ function buildDmLoginCard(
       new ButtonBuilder()
         .setCustomId(encodeCustomId('acct', 'dmpanel', tok))
         .setLabel(tr('auth.customPanelButton'))
-        .setEmoji(UI_ICONS.settings)
         .setStyle(ButtonStyle.Secondary),
     );
   }
@@ -146,25 +142,21 @@ function buildDmLoginCard(
             .setLabel('Standard (Client + Server Control)')
             .setDescription(tr('auth.loginPresetStandard').slice(0, 100))
             .setValue('standard')
-            .setEmoji(UI_ICONS.user)
             .setDefault(preset === 'standard'),
           new StringSelectMenuOptionBuilder()
             .setLabel('Operator (Full Client + All 89 Server Scopes)')
             .setDescription(tr('auth.loginPresetOperator').slice(0, 100))
             .setValue('operator')
-            .setEmoji(UI_ICONS.console)
             .setDefault(preset === 'operator'),
           new StringSelectMenuOptionBuilder()
             .setLabel('Admin (Panel Admins Only)')
             .setDescription('Full admin scopes if Panel Admin; non-admins get user & server scopes')
             .setValue('admin')
-            .setEmoji(UI_ICONS.admin)
             .setDefault(preset === 'admin'),
         ),
     ),
   );
 
-  addCardFooter(container, tr);
   return buildV2Payload([container], { ephemeral: false });
 }
 
@@ -190,7 +182,7 @@ async function handleLogoutPrompt(
     await sendV2Response(
       interaction,
       buildNoticeCard({
-        title: `${UI_ICONS.info} ${tr('auth.alreadyLoggedOutTitle')}`,
+        title: tr('auth.alreadyLoggedOutTitle'),
         body: tr('auth.alreadyLoggedOutDesc'),
         accentColor: BRANDING.colors.muted,
         tr,
@@ -212,7 +204,7 @@ async function handleLogoutPrompt(
       interaction,
       buildSuccessCard(
         tr,
-        tr('brand.name'),
+        tr('auth.logoutButton'),
         `${tr('auth.logoutSuccess')}\n**Account:** ${only.calagopusUsername ?? 'User'} (${code(only.panelUrl)})`,
         { ephemeral: true },
       ),
@@ -223,7 +215,7 @@ async function handleLogoutPrompt(
   const container = createCardContainer(BRANDING.colors.warning)
     .addTextDisplayComponents((t) =>
       t.setContent(
-        `## ${UI_ICONS.logout} ${tr('auth.selectLogoutTitle')}\n` +
+        `## ${tr('auth.selectLogoutTitle')}\n` +
           `${tr('auth.selectLogoutDesc', { count: String(accounts.length) })}\n\n` +
           accounts
             .map(
@@ -243,7 +235,6 @@ async function handleLogoutPrompt(
               new StringSelectMenuOptionBuilder()
                 .setLabel(`${a.calagopusUsername ?? 'User'}`.slice(0, 100))
                 .setDescription(a.panelUrl.slice(0, 100))
-                .setEmoji(UI_ICONS.logout)
                 .setValue(a.id),
             ),
           ),
@@ -259,7 +250,6 @@ async function handleLogoutPrompt(
       ),
     );
 
-  addCardFooter(container, tr);
   await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
 }
 
@@ -277,7 +267,7 @@ async function startDmLoginFlow(
     await sendV2Response(
       interaction,
       buildNoticeCard({
-        title: `⏳ ${tr('auth.loginInProgressTitle')}`,
+        title: tr('auth.loginInProgressTitle'),
         body:
           `${tr('auth.loginInProgressDesc')}` +
           `${pending.panelUrl ? `\n\n**Panel:** ${code(pending.panelUrl)} (${discordTimestamp(pending.expiresAt)})` : ''}`,
@@ -339,7 +329,7 @@ async function startDmLoginFlow(
     await sendV2Response(
       interaction,
       buildNoticeCard({
-        title: `📬 ${tr('auth.loginTitle')}`,
+        title: tr('auth.loginTitle'),
         body: tr('auth.checkDmBody'),
         accentColor: BRANDING.colors.success,
         tr,
@@ -348,7 +338,6 @@ async function startDmLoginFlow(
           new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
             .setLabel(tr('auth.openDmButton'))
-            .setEmoji(UI_ICONS.login)
             .setURL(`https://discord.com/channels/@me/${dmMsg.channelId}/${dmMsg.id}`),
         ],
       }),
@@ -402,7 +391,12 @@ async function renderProfileResponse(
   });
 
   if (!access.allowed) {
-    return buildErrorCard(tr, tr('auth.aclDeniedTitle'), tr('auth.aclDeniedDesc'), true);
+    return buildErrorCard(
+      tr,
+      tr('auth.aclDeniedTitle'),
+      tr('auth.aclDeniedDesc', { action: 'account.manage' }),
+      true,
+    );
   }
 
   const profile = await access.client.account.getProfile();
@@ -431,13 +425,13 @@ async function renderProfileResponse(
       : tr('common.enabled')
     : tr('common.disabled');
   const roleBadge = profile.admin
-    ? `🛡️ **${tr('common.admin')}**`
+    ? `**${tr('common.admin')}**`
     : profile.role?.name
-      ? `🏷️ **${profile.role.name}**`
+      ? `**${profile.role.name}**`
       : null;
 
   const headerText = [
-    `## ${UI_ICONS.user} ${tr('auth.profileTitle')}`,
+    `## ${tr('auth.profileTitle')}`,
     `**${profile.username}**${fullName ? ` · ${fullName}` : ''}${roleBadge ? ` · ${roleBadge}` : ''}`,
     `-# ${profile.email ? `${maskEmailAddress(profile.email)} · ` : ''}${host} · \`${profile.uuid.slice(0, 8)}\``,
   ].join('\n');
@@ -458,40 +452,31 @@ async function renderProfileResponse(
   }
 
   container
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
     .addTextDisplayComponents((t) =>
       t.setContent(
         [
-          `${UI_ICONS.lock} **Security & Links**`,
-          `╰ 2FA: ${code(twoFactorLabel)} · OAuth: ${code(oauthLabel)} · Language: ${code(tr.locale)}`,
-          '',
-          `${UI_ICONS.acl} **Granted Permissions**`,
-          `╰ User ${code(String(account.userPermissions.length))} · Server ${code(String(account.serverPermissions.length))} · Admin ${code(String(account.adminPermissions.length))}`,
+          `**Security:** 2FA ${code(twoFactorLabel)} · OAuth ${code(oauthLabel)} · Language ${code(tr.locale)}`,
+          `**Scopes:** User ${code(String(account.userPermissions.length))} · Server ${code(String(account.serverPermissions.length))} · Admin ${code(String(account.adminPermissions.length))}`,
         ].join('\n'),
       ),
     )
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('acct', 'profref', account.id))
           .setLabel(tr('common.refresh'))
-          .setEmoji(UI_ICONS.refresh)
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('acct', 'upbtn', account.id))
           .setLabel(tr('auth.upgradeScopesButton'))
-          .setEmoji(UI_ICONS.upgrade)
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('acct', 'logout'))
           .setLabel(tr('auth.logoutButton'))
-          .setEmoji(UI_ICONS.logout)
           .setStyle(ButtonStyle.Danger),
       ),
     );
 
-  addCardFooter(container, tr);
   return buildV2Payload([container], { ephemeral: true, clearAttachments: true });
 }
 
@@ -530,7 +515,7 @@ async function resolveAccountOrPrompt(
   const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
       t.setContent(
-        `## ${UI_ICONS.user} ${tr('auth.selectAccountTitle')}\n` +
+        `## ${tr('auth.selectAccountTitle')}\n` +
           `${tr('auth.selectAccountDesc', { count: String(accounts.length) })}\n\n` +
           accounts
             .map(
@@ -550,14 +535,12 @@ async function resolveAccountOrPrompt(
               new StringSelectMenuOptionBuilder()
                 .setLabel(`${a.calagopusUsername ?? 'User'}`.slice(0, 100))
                 .setDescription(a.panelUrl.slice(0, 100))
-                .setEmoji(UI_ICONS.user)
                 .setValue(a.id),
             ),
           ),
       ),
     );
 
-  addCardFooter(container, tr);
   await sendV2Response(interaction, buildV2Payload([container], { ephemeral: true }));
   return null;
 }
@@ -599,12 +582,12 @@ async function buildUpgradeScopesPayload(
     adminPermissions: perms.adminPermissions,
   });
   return buildNoticeCard({
-    title: `${UI_ICONS.upgrade} ${tr('auth.upgradeScopesButton')}`,
+    title: tr('auth.upgradeScopesButton'),
     body:
       `Re-authorize on Calagopus to update your API key permissions.\n\n` +
       `**Account:** ${account.calagopusUsername ?? 'User'} (${code(account.panelUrl)})\n` +
       `**Preset:** ${code(preset)}\n` +
-      `**Scopes:** User \`${perms.userPermissions.length}\` • Server \`${perms.serverPermissions.length}\` • Admin \`${perms.adminPermissions.length}\``,
+      `**Scopes:** User \`${perms.userPermissions.length}\` · Server \`${perms.serverPermissions.length}\` · Admin \`${perms.adminPermissions.length}\``,
     accentColor: BRANDING.colors.primary,
     tr,
     ephemeral: true,
@@ -612,7 +595,6 @@ async function buildUpgradeScopesPayload(
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)
         .setLabel(tr('auth.upgradeScopesButton'))
-        .setEmoji(UI_ICONS.upgrade)
         .setURL(upgradeUrl),
     ],
   });
@@ -634,24 +616,21 @@ async function buildSessionsPayload(
   const host = new URL(account.panelUrl).host;
   const body =
     page.data.length === 0
-      ? `> *${tr('auth.sessionsEmpty')}*`
+      ? tr('auth.sessionsEmpty')
       : page.data
           .map(
             (s) =>
-              `${s.is_using ? '🟢 **[Current]**' : '🌐'} ${code(s.ip)} · ${s.user_agent.slice(0, 50)}\n` +
-              `╰ ${discordTimestamp(s.last_used)}`,
+              `• ${code(s.ip)}${s.is_using ? ' **(current)**' : ''} · ${s.user_agent.slice(0, 50)} · ${discordTimestamp(s.last_used)}`,
           )
-          .join('\n\n');
+          .join('\n');
 
-  const container = createCardContainer(BRANDING.colors.primary)
-    .addTextDisplayComponents((t) =>
-      t.setContent(
-        `## ${UI_ICONS.login} ${tr('auth.sessionsTitle')}\n` +
-          `-# **${account.calagopusUsername ?? 'User'}** · ${host} · **${page.data.length}**`,
-      ),
-    )
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
-    .addTextDisplayComponents((t) => t.setContent(truncateTextDisplay(body, 3000)));
+  const container = createCardContainer(BRANDING.colors.primary).addTextDisplayComponents((t) =>
+    t.setContent(
+      `## ${tr('auth.sessionsTitle')}\n` +
+        `-# **${account.calagopusUsername ?? 'User'}** · ${host} · **${page.data.length}**\n\n` +
+        truncateTextDisplay(body, 3000),
+    ),
+  );
 
   const actionRow = new ActionRowBuilder<ButtonBuilder>();
   if (page.data.length > 1) {
@@ -659,7 +638,6 @@ async function buildSessionsPayload(
       new ButtonBuilder()
         .setCustomId(encodeCustomId('acct', 'revokesess', account.id))
         .setLabel(tr('auth.revokeOtherSessions'))
-        .setEmoji(UI_ICONS.logout)
         .setStyle(ButtonStyle.Danger),
     );
   }
@@ -667,14 +645,10 @@ async function buildSessionsPayload(
     new ButtonBuilder()
       .setCustomId(encodeCustomId('acct', 'refresh', 'sessions', account.id))
       .setLabel(tr('common.refresh'))
-      .setEmoji(UI_ICONS.refresh)
       .setStyle(ButtonStyle.Secondary),
   );
-  container
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
-    .addActionRowComponents(actionRow);
+  container.addActionRowComponents(actionRow);
 
-  addCardFooter(container, tr);
   return buildV2Payload([container], { ephemeral: true });
 }
 
@@ -695,42 +669,36 @@ async function buildSshKeysPayload(
   const host = new URL(account.panelUrl).host;
   const listText =
     page.data.length === 0
-      ? `> *${tr('auth.sshKeysEmpty')}*`
+      ? tr('auth.sshKeysEmpty')
       : page.data
           .map(
             (k) =>
-              `${UI_ICONS.lock} **${k.name}**\n` +
-              `╰ ${code(k.fingerprint)} · ${discordTimestamp(k.created)}`,
+              `• **${k.name}** — ${code(k.fingerprint)} · ${discordTimestamp(k.created)}`,
           )
-          .join('\n\n');
-  const body = notice ? `> ${UI_ICONS.success} ${notice}\n\n${listText}` : listText;
+          .join('\n');
+  const body = notice ? `> ${notice}\n\n${listText}` : listText;
 
   const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
       t.setContent(
-        `## ${UI_ICONS.lock} ${tr('auth.sshKeysTitle')}\n` +
-          `-# **${account.calagopusUsername ?? 'User'}** · ${host} · **${page.data.length}**`,
+        `## ${tr('auth.sshKeysTitle')}\n` +
+          `-# **${account.calagopusUsername ?? 'User'}** · ${host} · **${page.data.length}**\n\n` +
+          truncateTextDisplay(body, 3000),
       ),
     )
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
-    .addTextDisplayComponents((t) => t.setContent(truncateTextDisplay(body, 3000)))
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('acct', 'addssh', account.id))
           .setLabel(tr('auth.addSshKeyButton'))
-          .setEmoji(UI_ICONS.lock)
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('acct', 'importssh', account.id))
           .setLabel(tr('auth.importProviderButton'))
-          .setEmoji(UI_ICONS.oauth)
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('acct', 'refresh', 'ssh', account.id))
           .setLabel(tr('common.refresh'))
-          .setEmoji(UI_ICONS.refresh)
           .setStyle(ButtonStyle.Secondary),
       ),
     );
@@ -753,7 +721,6 @@ async function buildSshKeysPayload(
       ),
     );
   }
-  addCardFooter(container, tr);
   return buildV2Payload([container], { ephemeral: true });
 }
 
@@ -774,37 +741,29 @@ async function buildSnippetsPayload(
   const host = new URL(account.panelUrl).host;
   const listText =
     page.data.length === 0
-      ? `> *${tr('auth.snippetsEmpty')}*`
+      ? tr('auth.snippetsEmpty')
       : page.data
-          .map(
-            (s) =>
-              `${UI_ICONS.command} **${s.name}**\n` +
-              `╰ ${code(s.command.slice(0, 70))}`,
-          )
-          .join('\n\n');
-  const body = notice ? `> ${UI_ICONS.success} ${notice}\n\n${listText}` : listText;
+          .map((s) => `• **${s.name}** — ${code(s.command.slice(0, 70))}`)
+          .join('\n');
+  const body = notice ? `> ${notice}\n\n${listText}` : listText;
 
   const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
       t.setContent(
-        `## ${UI_ICONS.command} ${tr('auth.snippetsTitle')}\n` +
-          `-# **${account.calagopusUsername ?? 'User'}** · ${host} · **${page.data.length}**`,
+        `## ${tr('auth.snippetsTitle')}\n` +
+          `-# **${account.calagopusUsername ?? 'User'}** · ${host} · **${page.data.length}**\n\n` +
+          truncateTextDisplay(body, 3000),
       ),
     )
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
-    .addTextDisplayComponents((t) => t.setContent(truncateTextDisplay(body, 3000)))
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId(encodeCustomId('acct', 'addsnip', account.id))
           .setLabel(tr('auth.newSnippetButton'))
-          .setEmoji(UI_ICONS.command)
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId('acct', 'refresh', 'snippets', account.id))
           .setLabel(tr('common.refresh'))
-          .setEmoji(UI_ICONS.refresh)
           .setStyle(ButtonStyle.Secondary),
       ),
     );
@@ -827,7 +786,6 @@ async function buildSnippetsPayload(
       ),
     );
   }
-  addCardFooter(container, tr);
   return buildV2Payload([container], { ephemeral: true });
 }
 
@@ -933,20 +891,17 @@ export const accountCommand: CommandModule = {
             new ButtonBuilder()
               .setCustomId(encodeCustomId('acct', 'upbtn'))
               .setLabel(tr('auth.upgradeScopesButton'))
-              .setEmoji(UI_ICONS.upgrade)
               .setStyle(ButtonStyle.Primary),
             new ButtonBuilder()
               .setCustomId(encodeCustomId('acct', 'logout'))
-              .setLabel('Logout')
-              .setEmoji(UI_ICONS.logout)
+              .setLabel(tr('auth.logoutButton'))
               .setStyle(ButtonStyle.Danger),
           ];
           if (allowCustomPanel) {
             buttons.push(
               new ButtonBuilder()
                 .setCustomId(encodeCustomId('acct', 'custompanelstart'))
-                .setLabel('Use Custom Panel URL')
-                .setEmoji(UI_ICONS.settings)
+                .setLabel(tr('auth.useCustomPanelButton'))
                 .setStyle(ButtonStyle.Secondary),
             );
           }
@@ -954,10 +909,13 @@ export const accountCommand: CommandModule = {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${UI_ICONS.success} Already Logged In`,
+              title: tr('auth.alreadyLoggedInTitle'),
               body:
-                `You're already connected to **${existing.calagopusUsername ?? 'Calagopus'}** on ${code(existing.panelUrl)}.\n` +
-                `**Scopes:** User \`${existing.userPermissions.length}\` • Server \`${existing.serverPermissions.length}\` • Admin \`${existing.adminPermissions.length}\``,
+                `${tr('auth.alreadyLoggedInDesc', {
+                  username: existing.calagopusUsername ?? 'Calagopus',
+                  panel: code(existing.panelUrl),
+                })}\n` +
+                `**Scopes:** User \`${existing.userPermissions.length}\` · Server \`${existing.serverPermissions.length}\` · Admin \`${existing.adminPermissions.length}\``,
               accentColor: BRANDING.colors.success,
               tr,
               ephemeral: true,
@@ -1092,7 +1050,7 @@ export const accountCommand: CommandModule = {
         }
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('acct', 'custompanelstartmodal'))
-          .setTitle(tr('auth.loginTitle'))
+          .setTitle(truncateForDiscord(tr('auth.loginTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
               .setLabel('Calagopus Panel URL')
@@ -1127,7 +1085,7 @@ export const accountCommand: CommandModule = {
         }
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('acct', 'dmpanelmodal', tok!))
-          .setTitle(tr('auth.loginTitle'))
+          .setTitle(truncateForDiscord(tr('auth.loginTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
               .setLabel('Calagopus Panel URL')
@@ -1237,8 +1195,8 @@ export const accountCommand: CommandModule = {
         const accounts = await ctx.repos.userAccounts.listByDiscordUser(interaction.user.id);
         if (accounts.length === 0) {
           const card = buildNoticeCard({
-            title: `${UI_ICONS.info} Already Logged Out`,
-            body: `You don't have any Calagopus accounts connected right now.`,
+            title: tr('auth.alreadyLoggedOutTitle'),
+            body: tr('auth.alreadyLoggedOutDesc'),
             accentColor: BRANDING.colors.muted,
             tr,
             ephemeral: true,
@@ -1257,7 +1215,7 @@ export const accountCommand: CommandModule = {
         });
         const card = buildSuccessCard(
           tr,
-          tr('brand.name'),
+          tr('auth.logoutButton'),
           `${tr('auth.logoutSuccess')} (**${accounts.length}** accounts unlinked)`,
           { ephemeral: true },
         );
@@ -1271,15 +1229,19 @@ export const accountCommand: CommandModule = {
         const panelId = decoded.args[0];
         if (!panelId) return;
         const session = ctx.consoles.getSession(panelId);
+        const closedTarget = session?.serverName ?? panelId.slice(0, 8);
         if (session && session.ownerDiscordId === interaction.user.id) {
           await ctx.consoles.closeSession(panelId, 'user_closed');
           await ctx.repos.panels.deactivate(panelId);
         }
         await sendV2Response(
           interaction,
-          buildSuccessCard(tr, tr('console.title'), tr('console.closedSuccess'), {
-            ephemeral: true,
-          }),
+          buildSuccessCard(
+            tr,
+            tr('console.title', { server: closedTarget }),
+            tr('console.closedSuccess', { server: closedTarget }),
+            { ephemeral: true },
+          ),
         );
         return;
       }
@@ -1312,7 +1274,7 @@ export const accountCommand: CommandModule = {
       if (decoded.action === 'addssh') {
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('acct', 'sshmodal', decoded.args[0]))
-          .setTitle(tr('auth.sshKeysTitle'))
+          .setTitle(truncateForDiscord(tr('auth.sshKeysTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
               .setLabel('Key Name')
@@ -1341,7 +1303,7 @@ export const accountCommand: CommandModule = {
       if (decoded.action === 'importssh') {
         const accountId = decoded.args[0];
         const card = buildNoticeCard({
-          title: `${UI_ICONS.lock} ${tr('auth.importSshTitle')}`,
+          title: tr('auth.importSshTitle'),
           body: tr('auth.importSshDesc'),
           accentColor: BRANDING.colors.primary,
           tr,
@@ -1350,22 +1312,18 @@ export const accountCommand: CommandModule = {
             new ButtonBuilder()
               .setCustomId(encodeCustomId('acct', 'importprov', 'github', accountId))
               .setLabel('GitHub')
-              .setEmoji(UI_ICONS.oauth)
               .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
               .setCustomId(encodeCustomId('acct', 'importprov', 'gitlab', accountId))
               .setLabel('GitLab')
-              .setEmoji(UI_ICONS.oauth)
               .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
               .setCustomId(encodeCustomId('acct', 'importprov', 'bitbucket', accountId))
               .setLabel('Bitbucket')
-              .setEmoji(UI_ICONS.oauth)
               .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
               .setCustomId(encodeCustomId('acct', 'refresh', 'ssh', accountId))
-              .setLabel('Back')
-              .setEmoji(UI_ICONS.refresh)
+              .setLabel(tr('common.back'))
               .setStyle(ButtonStyle.Secondary),
           ],
         });
@@ -1383,7 +1341,7 @@ export const accountCommand: CommandModule = {
           provider === 'github' ? 'GitHub' : provider === 'gitlab' ? 'GitLab' : 'Bitbucket';
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('acct', 'importsshmodal', provider, accountId))
-          .setTitle(`Import SSH Keys — ${providerLabel}`)
+          .setTitle(truncateForDiscord(`Import SSH Keys — ${providerLabel}`, 45))
           .addLabelComponents(
             new LabelBuilder()
               .setLabel(`${providerLabel} Username`)
@@ -1404,7 +1362,7 @@ export const accountCommand: CommandModule = {
       if (decoded.action === 'addsnip') {
         const modal = new ModalBuilder()
           .setCustomId(encodeCustomId('acct', 'snipmodal', decoded.args[0]))
-          .setTitle(tr('auth.snippetsTitle'))
+          .setTitle(truncateForDiscord(tr('auth.snippetsTitle'), 45))
           .addLabelComponents(
             new LabelBuilder()
               .setLabel('Snippet Name')
@@ -1487,8 +1445,8 @@ export const accountCommand: CommandModule = {
         const target = accounts.find((a) => a.id === accountId);
         if (!target) {
           const card = buildNoticeCard({
-            title: `${UI_ICONS.info} Already Logged Out`,
-            body: `That account is already unlinked.`,
+            title: tr('auth.alreadyLoggedOutTitle'),
+            body: 'That account is already unlinked.',
             accentColor: BRANDING.colors.muted,
             tr,
             ephemeral: true,
@@ -1506,7 +1464,7 @@ export const accountCommand: CommandModule = {
         });
         const card = buildSuccessCard(
           tr,
-          tr('brand.name'),
+          tr('auth.logoutButton'),
           `${tr('auth.logoutSuccess')}\n**Account:** ${target.calagopusUsername ?? 'User'} (${code(target.panelUrl)})`,
           { ephemeral: true },
         );
@@ -1712,8 +1670,11 @@ export const accountCommand: CommandModule = {
           await sendV2Response(
             interaction,
             buildNoticeCard({
-              title: `${UI_ICONS.success} Already Logged In`,
-              body: `You're already connected to **${existing.calagopusUsername ?? 'Calagopus'}** on ${code(panelUrl)}. Switched your active default panel to ${code(panelUrl)}.`,
+              title: tr('auth.alreadyLoggedInTitle'),
+              body: `${tr('auth.alreadyLoggedInDesc', {
+                username: existing.calagopusUsername ?? 'Calagopus',
+                panel: code(panelUrl),
+              })} Switched your active default panel to ${code(panelUrl)}.`,
               accentColor: BRANDING.colors.success,
               tr,
               ephemeral: true,
