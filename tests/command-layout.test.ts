@@ -450,9 +450,13 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
     expect(activeText).toContain('Done (2.412s)! For help, type "help"');
     expect(activeText).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
 
-    const closed = buildLiveConsolePayload(session, tr, { closedReason: 'idle_timeout' });
+    const timeouts = { CONSOLE_IDLE_TIMEOUT_SECONDS: 450, CONSOLE_MAX_DURATION_SECONDS: 5400 };
+    const closed = buildLiveConsolePayload(session, tr, { closedReason: 'idle_timeout', timeouts });
     expect(inspectV2Metrics(closed.components).withinLimits).toBe(true);
     const closedText = extractAllText(closed.components);
+    expect(closedText).toContain('7.5m');
+    const expired = buildLiveConsolePayload(session, tr, { closedReason: 'max_duration', timeouts });
+    expect(extractAllText(expired.components)).toContain('90m');
     expect(closedText).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
   });
 
@@ -953,6 +957,13 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
       expect(text).not.toContain('╰');
       expect(text).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
     }
+
+    const missing = createChatInputMock({ subcommand: 'logs', strings: { server: 'Missing Realm' } });
+    const originalList = authorizedClient.servers.list;
+    authorizedClient.servers.list = async () => ({ data: [], total: 0, page: 1, per_page: 25 });
+    await serverCommand.execute(missing.interaction as never, ctx);
+    authorizedClient.servers.list = originalList;
+    expect(extractAllText(missing.getCaptured()!.components)).toContain('`Missing Realm`');
 
     // Server views (verbatim logs, crashes, startup, schedules, subusers, settings, sftp)
     const srvLogs = createChatInputMock({

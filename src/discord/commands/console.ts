@@ -65,10 +65,15 @@ export function buildLiveConsolePayload(
   session: ConsoleSessionView,
   tr: Translator,
   opts: {
-    closedReason?: string;
     expiringSoon?: boolean;
     snippets?: ApiUserCommandSnippet[];
-  } = {},
+  } & (
+    | { closedReason?: undefined }
+    | {
+        closedReason: string;
+        timeouts: Pick<BotContext['env'], 'CONSOLE_IDLE_TIMEOUT_SECONDS' | 'CONSOLE_MAX_DURATION_SECONDS'>;
+      }
+  ) = {},
 ): V2MessagePayload {
   const closed = Boolean(opts.closedReason);
   const accent = closed
@@ -93,9 +98,9 @@ export function buildLiveConsolePayload(
 
   const closedMessage =
     opts.closedReason === 'idle_timeout'
-      ? tr('console.idleTimeout', { minutes: 15 })
+      ? tr('console.idleTimeout', { minutes: Number((opts.timeouts.CONSOLE_IDLE_TIMEOUT_SECONDS / 60).toFixed(2)) })
       : opts.closedReason === 'max_duration'
-        ? tr('console.maxDuration', { minutes: 60 })
+        ? tr('console.maxDuration', { minutes: Number((opts.timeouts.CONSOLE_MAX_DURATION_SECONDS / 60).toFixed(2)) })
         : opts.closedReason && /revoked/i.test(opts.closedReason)
           ? tr('console.revoked')
           : `${tr('console.disconnected')} (${code(opts.closedReason ?? 'closed')})`;
@@ -395,7 +400,7 @@ export async function openLiveConsoleForPanel(opts: {
       onClosed: async (session, reason) => {
         if (panel) await ctx.repos.panels.deactivate(panel.id).catch(() => {});
         await editConsoleMessage(
-          buildLiveConsolePayload(session, tr, { closedReason: reason }),
+          buildLiveConsolePayload(session, tr, { closedReason: reason, timeouts: ctx.env }),
         ).catch(() => {});
       },
     },
@@ -472,7 +477,7 @@ export async function resumeActiveConsolesOnBoot(ctx: BotContext): Promise<void>
             if (ch && ch.isTextBased() && 'messages' in ch) {
               await ch.messages
                 .edit(panel.messageId, {
-                  components: buildLiveConsolePayload(session, tr, { closedReason: reason })
+                  components: buildLiveConsolePayload(session, tr, { closedReason: reason, timeouts: ctx.env })
                     .components,
                 } as Parameters<typeof ch.messages.edit>[1])
                 .catch(() => {});

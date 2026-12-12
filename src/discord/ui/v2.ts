@@ -203,6 +203,7 @@ export function buildAccessDeniedCard(
   denial: Extract<AccessResult<unknown>, { allowed: false }>,
   tr: Translator,
   links: {
+    action?: string;
     loginUrl?: string;
     upgradeUrl?: string;
     oauthRedirectUrl?: string;
@@ -210,7 +211,7 @@ export function buildAccessDeniedCard(
 ): V2MessagePayload {
   const buttons: ButtonBuilder[] = [];
   let title = tr('auth.aclDeniedTitle');
-  let body = tr('auth.aclDeniedDesc');
+  let body: string;
   let accentColor: number = BRANDING.colors.danger;
 
   switch (denial.reason) {
@@ -299,7 +300,7 @@ export function buildAccessDeniedCard(
     case 'acl_denied':
     default:
       title = tr('auth.aclDeniedTitle');
-      body = tr('auth.aclDeniedDesc');
+      body = tr('auth.aclDeniedDesc', { action: links.action ?? 'this action' });
       break;
   }
 

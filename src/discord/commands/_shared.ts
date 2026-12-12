@@ -162,7 +162,8 @@ export async function withServerAccess(
 
   const server = await resolveServer(first.client, serverInput);
   if (!server) {
-    await sendV2Response(interaction, buildErrorCard(tr, tr('common.errorTitle'), tr('server.notFound')));
+    const message = tr('server.notFound', { server: serverInput.replace(/`/g, 'ˋ') });
+    await sendV2Response(interaction, buildErrorCard(tr, tr('common.errorTitle'), message));
     return null;
   }
 

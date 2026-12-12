@@ -210,12 +210,16 @@ describe('Discord Components V2 builders & limits', () => {
         },
         tr,
         {
+          action: 'server.view',
           loginUrl: 'https://panel.example.com/account/api-keys/create',
           upgradeUrl: 'https://panel.example.com/account/api-keys/update',
           oauthRedirectUrl: 'https://panel.example.com/api/auth/oauth/redirect/prov-1',
         },
       );
       expect(card.flags & MessageFlags.IsComponentsV2).toBe(MessageFlags.IsComponentsV2);
+      if (reason === 'acl_denied') {
+        expect(JSON.stringify(card.components)).toContain('server.view');
+      }
       expect(inspectV2Metrics(card.components).withinLimits).toBe(true);
     }
   });

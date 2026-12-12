@@ -309,6 +309,7 @@ export async function authorizeInteraction(
   await ctx.audit.logAccessDenied(req, result);
 
   const deniedPayload = buildAccessDeniedCard(result, tr, {
+    action: req.capability,
     loginUrl,
     upgradeUrl,
     oauthRedirectUrl,
