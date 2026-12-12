@@ -116,388 +116,669 @@ export function ServerDashboardCard(props: ServerDashboardCardProps) {
   const cpuPeak = Math.max(...cpuSeries, 0);
   const ramPeak = Math.max(...ramSeries, 0);
 
+  const metaParts = [
+    eggName ? truncateText(eggName, 26) : null,
+    nodeName ? truncateText(nodeName, 22) : null,
+    locationName ? truncateText(locationName, 22) : null,
+  ].filter((part): part is string => Boolean(part));
+
   return (
     <CardShell
       width={SERVER_DASHBOARD_WIDTH}
       height={SERVER_DASHBOARD_HEIGHT}
       accentColor={stateVis.color}
       rtl={rtl}
-      footerText={labels.footer ?? THEME.footerText}
+      footerText={labels.footer}
       footerMeta={timestamp}
     >
-      {/* Header Row */}
       <div
         style={{
-          height: 72,
+          flex: 1,
           display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: 'column',
           justifyContent: 'space-between',
-          gap: 16,
-          marginBottom: 14,
+          gap: 12,
         }}
       >
-        {/* Left: Status, Server Name, Metadata Chips */}
+        {/* Header Row: State + Server Identity on start, Uptime + Endpoint on end */}
         <div
           style={{
             display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            minWidth: 0,
-            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 16,
           }}
         >
           <div
             style={{
               display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              minWidth: 0,
+              flex: 1,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                minWidth: 0,
+              }}
+            >
+              <StatusPill
+                label={stateLabel ?? stateVis.defaultLabel}
+                color={stateVis.color}
+                softBg={stateVis.softBg}
+                border={stateVis.border}
+                rtl={rtl}
+              />
+              <span
+                style={{
+                  fontSize: 22,
+                  fontWeight: 700,
+                  color: THEME.textPrimary,
+                  letterSpacing: rtl ? '0' : '-0.015em',
+                  lineHeight: 1.2,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                }}
+              >
+                {truncateText(serverName, 32)}
+              </span>
+              {serverId ? (
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 12,
+                    color: THEME.textMuted,
+                    flexShrink: 0,
+                  }}
+                >
+                  {serverId}
+                </span>
+              ) : null}
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                overflow: 'hidden',
+              }}
+            >
+              {metaParts.length > 0 ? (
+                <span
+                  style={{
+                    fontSize: 12.5,
+                    color: THEME.textSecondary,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {metaParts.join(' · ')}
+                </span>
+              ) : null}
+              {suspended ? (
+                <MetaTag text={labels.suspended ?? 'Suspended'} accent={THEME.crimson} />
+              ) : null}
+              {nodeMaintenance ? (
+                <MetaTag text={labels.maintenance ?? 'Maintenance'} accent={THEME.amber} />
+              ) : null}
+            </div>
+          </div>
+
+          {/* Uptime & Address */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              gap: 5,
+              flexShrink: 0,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'baseline',
+                gap: 8,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 500,
+                  color: THEME.textSecondary,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {truncateText(labels.uptime ?? 'Uptime', 18)}
+              </span>
+              <span
+                dir="ltr"
+                style={{
+                  direction: 'ltr',
+                  fontFamily: FONT_MONO,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: THEME.textPrimary,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {state === 'offline' ? '—' : formatUptimeMs(uptimeMs)}
+              </span>
+            </div>
+
+            {address ? (
+              <span
+                dir="ltr"
+                style={{
+                  direction: 'ltr',
+                  fontFamily: FONT_MONO,
+                  fontSize: 11.5,
+                  color: THEME.cyan,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {truncateText(address, 32)}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Middle Band: 3 Resource Gauges + I/O Summary */}
+        <div
+          style={{
+            height: 214,
+            display: 'flex',
+            flexDirection: 'row',
+            gap: 14,
+          }}
+        >
+          {/* CPU / RAM / Disk Gauges — restrained teal when healthy, amber/red on threshold */}
+          <div
+            style={{
+              width: 558,
+              display: 'flex',
               flexDirection: 'row',
-              alignItems: 'center',
               gap: 12,
             }}
           >
-            <StatusPill
-              label={stateLabel ?? stateVis.defaultLabel}
-              color={stateVis.color}
-              softBg={stateVis.softBg}
-              border={stateVis.border}
-              rtl={rtl}
-            />
-            <span
-              style={{
-                fontSize: 23,
-                fontWeight: 700,
-                color: THEME.textPrimary,
-                letterSpacing: '-0.015em',
-                lineHeight: 1.15,
-              }}
-            >
-              {truncateText(serverName, 34)}
-            </span>
-            {serverId ? (
-              <span
-                style={{
-                  fontFamily: FONT_MONO,
-                  fontSize: 12,
-                  color: THEME.textMuted,
-                  backgroundColor: THEME.surface,
-                  border: `1px solid ${THEME.borderSubtle}`,
-                  paddingLeft: 8,
-                  paddingRight: 8,
-                  paddingTop: 2,
-                  paddingBottom: 2,
-                  borderRadius: 5,
-                }}
-              >
-                {serverId}
-              </span>
-            ) : null}
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            {eggName ? <MetaTag text={truncateText(eggName, 26)} accent={THEME.cyan} /> : null}
-            {nodeName ? <MetaTag text={truncateText(nodeName, 22)} /> : null}
-            {locationName ? <MetaTag text={truncateText(locationName, 20)} /> : null}
-            {suspended ? (
-              <MetaTag text={labels.suspended ?? 'SUSPENDED'} accent={THEME.crimson} />
-            ) : null}
-            {nodeMaintenance ? (
-              <MetaTag text={labels.maintenance ?? 'MAINTENANCE'} accent={THEME.amber} />
-            ) : null}
-          </div>
-        </div>
-
-        {/* Right: Uptime & Endpoint */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'flex-end',
-            gap: 6,
-            flexShrink: 0,
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 8,
-              paddingLeft: 12,
-              paddingRight: 12,
-              paddingTop: 6,
-              paddingBottom: 6,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: THEME.textMuted,
-                letterSpacing: '0.05em',
-              }}
-            >
-              {labels.uptime ?? 'UPTIME'}
-            </span>
-            <span
-              dir="ltr"
-              style={{
-                direction: 'ltr',
-                fontFamily: FONT_MONO,
-                fontSize: 13,
-                fontWeight: 700,
-                color: THEME.textPrimary,
-              }}
-            >
-              {state === 'offline' ? '—' : formatUptimeMs(uptimeMs)}
-            </span>
-          </div>
-
-          {address ? (
+            {/* CPU */}
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                backgroundColor: THEME.surfaceInset,
-                border: `1px solid ${THEME.borderSubtle}`,
-                borderRadius: 6,
+                flex: 1,
+                backgroundColor: THEME.surface,
+                border: `1px solid ${THEME.border}`,
+                borderRadius: 10,
+                paddingTop: 14,
+                paddingBottom: 14,
                 paddingLeft: 10,
                 paddingRight: 10,
-                paddingTop: 3,
-                paddingBottom: 3,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <RadialGauge
+                percent={cpuPct}
+                label={labels.cpu ?? 'CPU'}
+                valueText={formatPercent(cpuAbsolute, 1)}
+                size={132}
+                strokeWidth={9}
+                color={getThresholdColor(cpuPct, THEME.cyan)}
+                arcDegrees={270}
+              />
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                }}
+              >
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: THEME.textPrimary,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {formatPercent(cpuAbsolute, 1)} / {cpuLimit > 0 ? `${cpuLimit}%` : unlimitedLabel}
+                </span>
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 10.5,
+                    color: THEME.textMuted,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {formatPercent(cpuPct, 0)}
+                </span>
+              </div>
+            </div>
+
+            {/* Memory */}
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: THEME.surface,
+                border: `1px solid ${THEME.border}`,
+                borderRadius: 10,
+                paddingTop: 14,
+                paddingBottom: 14,
+                paddingLeft: 10,
+                paddingRight: 10,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <RadialGauge
+                percent={ramPct}
+                label={labels.ram ?? 'Memory'}
+                valueText={memoryLimitBytes > 0 ? formatPercent(ramPct, 0) : formatBytes(memoryBytes, 1)}
+                size={132}
+                strokeWidth={9}
+                color={getThresholdColor(ramPct, THEME.cyan)}
+                arcDegrees={270}
+              />
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                }}
+              >
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: THEME.textPrimary,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {formatBytes(memoryBytes, 1)}
+                </span>
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 10.5,
+                    color: THEME.textMuted,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  / {memoryLimitBytes > 0 ? formatBytes(memoryLimitBytes, 1) : unlimitedLabel}
+                </span>
+              </div>
+            </div>
+
+            {/* Disk */}
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: THEME.surface,
+                border: `1px solid ${THEME.border}`,
+                borderRadius: 10,
+                paddingTop: 14,
+                paddingBottom: 14,
+                paddingLeft: 10,
+                paddingRight: 10,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <RadialGauge
+                percent={diskPct}
+                label={labels.disk ?? 'Disk'}
+                valueText={diskLimitBytes > 0 ? formatPercent(diskPct, 0) : formatBytes(diskBytes, 1)}
+                size={132}
+                strokeWidth={9}
+                color={getThresholdColor(diskPct, THEME.cyan)}
+                arcDegrees={270}
+              />
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                }}
+              >
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: THEME.textPrimary,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {formatBytes(diskBytes, 1)}
+                </span>
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 10.5,
+                    color: THEME.textMuted,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  / {diskLimitBytes > 0 ? formatBytes(diskLimitBytes, 1) : unlimitedLabel}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Clean un-nested Network & Disk I/O panels */}
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+              minWidth: 0,
+            }}
+          >
+            {/* Network I/O */}
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: THEME.surface,
+                border: `1px solid ${THEME.border}`,
+                borderRadius: 10,
+                paddingLeft: 16,
+                paddingRight: 16,
+                paddingTop: 12,
+                paddingBottom: 12,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                overflow: 'hidden',
               }}
             >
               <span
-                dir="ltr"
                 style={{
-                  direction: 'ltr',
-                  fontFamily: FONT_MONO,
-                  fontSize: 11,
-                  color: THEME.cyan,
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: THEME.textSecondary,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
                 }}
               >
-                {truncateText(address, 30)}
+                {truncateText(labels.network ?? 'Network I/O', 28)}
               </span>
-            </div>
-          ) : null}
-        </div>
-      </div>
 
-      {/* Middle Band: 3 Radial Gauges + Live I/O Panels */}
-      <div
-        style={{
-          height: 224,
-          display: 'flex',
-          flexDirection: 'row',
-          gap: 16,
-          marginBottom: 14,
-        }}
-      >
-        {/* 3 Gauge Instrumentation Tiles */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 14,
+                }}
+              >
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3,
+                    minWidth: 0,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 600,
+                      color: THEME.cyan,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    ↓ {truncateText(labels.rx ?? 'Inbound', 14)}
+                  </span>
+                  <span
+                    dir="ltr"
+                    style={{
+                      direction: 'ltr',
+                      fontFamily: FONT_MONO,
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: THEME.textPrimary,
+                      textAlign: rtl ? 'right' : 'left',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatBytes(networkRxBytes, 1)}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    width: 1,
+                    height: 36,
+                    backgroundColor: THEME.borderSubtle,
+                    flexShrink: 0,
+                  }}
+                />
+
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3,
+                    minWidth: 0,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 600,
+                      color: THEME.sky,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    ↑ {truncateText(labels.tx ?? 'Outbound', 14)}
+                  </span>
+                  <span
+                    dir="ltr"
+                    style={{
+                      direction: 'ltr',
+                      fontFamily: FONT_MONO,
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: THEME.textPrimary,
+                      textAlign: rtl ? 'right' : 'left',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatBytes(networkTxBytes, 1)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Disk I/O */}
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: THEME.surface,
+                border: `1px solid ${THEME.border}`,
+                borderRadius: 10,
+                paddingLeft: 16,
+                paddingRight: 16,
+                paddingTop: 12,
+                paddingBottom: 12,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                overflow: 'hidden',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: THEME.textSecondary,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                }}
+              >
+                {truncateText(labels.diskIo ?? 'Disk I/O', 28)}
+              </span>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 14,
+                }}
+              >
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3,
+                    minWidth: 0,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 600,
+                      color: THEME.textMuted,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {truncateText(labels.read ?? 'Read', 14)}
+                  </span>
+                  <span
+                    dir="ltr"
+                    style={{
+                      direction: 'ltr',
+                      fontFamily: FONT_MONO,
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: THEME.textPrimary,
+                      textAlign: rtl ? 'right' : 'left',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatBytes(diskReadBytes, 1)}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    width: 1,
+                    height: 36,
+                    backgroundColor: THEME.borderSubtle,
+                    flexShrink: 0,
+                  }}
+                />
+
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 3,
+                    minWidth: 0,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 600,
+                      color: THEME.textMuted,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {truncateText(labels.write ?? 'Write', 14)}
+                  </span>
+                  <span
+                    dir="ltr"
+                    style={{
+                      direction: 'ltr',
+                      fontFamily: FONT_MONO,
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: THEME.textPrimary,
+                      textAlign: rtl ? 'right' : 'left',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatBytes(diskWriteBytes, 1)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Sparklines: CPU & Memory Trends */}
         <div
           style={{
-            width: 566,
+            height: 140,
             display: 'flex',
             flexDirection: 'row',
-            gap: 12,
+            gap: 14,
           }}
         >
-          {/* CPU Tile */}
+          {/* CPU Sparkline */}
           <div
             style={{
               flex: 1,
               backgroundColor: THEME.surface,
               border: `1px solid ${THEME.border}`,
-              borderRadius: 12,
-              padding: 14,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <RadialGauge
-              percent={cpuPct}
-              label={labels.cpu ?? 'CPU'}
-              valueText={formatPercent(cpuAbsolute, 1)}
-              size={136}
-              strokeWidth={10}
-              color={getThresholdColor(cpuPct, THEME.cyan)}
-              arcDegrees={270}
-            />
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 2,
-              }}
-            >
-              <span
-                dir="ltr"
-                style={{
-                  direction: 'ltr',
-                  fontFamily: FONT_MONO,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: THEME.textPrimary,
-                }}
-              >
-                {formatPercent(cpuAbsolute, 1)} / {cpuLimit > 0 ? `${cpuLimit}%` : unlimitedLabel}
-              </span>
-              <span style={{ fontSize: 10, color: THEME.textMuted }}>
-                {formatPercent(cpuPct, 0)} {labels.cpu ?? 'CPU'}
-              </span>
-            </div>
-          </div>
-
-          {/* RAM Tile */}
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 12,
-              padding: 14,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <RadialGauge
-              percent={ramPct}
-              label={labels.ram ?? 'RAM'}
-              valueText={memoryLimitBytes > 0 ? formatPercent(ramPct, 0) : formatBytes(memoryBytes, 1)}
-              size={136}
-              strokeWidth={10}
-              color={getThresholdColor(ramPct, THEME.emerald)}
-              arcDegrees={270}
-            />
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 2,
-              }}
-            >
-              <span
-                dir="ltr"
-                style={{
-                  direction: 'ltr',
-                  fontFamily: FONT_MONO,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: THEME.textPrimary,
-                }}
-              >
-                {formatBytes(memoryBytes, 1)}
-              </span>
-              <span
-                dir="ltr"
-                style={{
-                  direction: 'ltr',
-                  fontFamily: FONT_MONO,
-                  fontSize: 10,
-                  color: THEME.textMuted,
-                }}
-              >
-                / {memoryLimitBytes > 0 ? formatBytes(memoryLimitBytes, 1) : unlimitedLabel}
-              </span>
-            </div>
-          </div>
-
-          {/* DISK Tile */}
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 12,
-              padding: 14,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <RadialGauge
-              percent={diskPct}
-              label={labels.disk ?? 'DISK'}
-              valueText={diskLimitBytes > 0 ? formatPercent(diskPct, 0) : formatBytes(diskBytes, 1)}
-              size={136}
-              strokeWidth={10}
-              color={getThresholdColor(diskPct, THEME.sky)}
-              arcDegrees={270}
-            />
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 2,
-              }}
-            >
-              <span
-                dir="ltr"
-                style={{
-                  direction: 'ltr',
-                  fontFamily: FONT_MONO,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  color: THEME.textPrimary,
-                }}
-              >
-                {formatBytes(diskBytes, 1)}
-              </span>
-              <span
-                dir="ltr"
-                style={{
-                  direction: 'ltr',
-                  fontFamily: FONT_MONO,
-                  fontSize: 10,
-                  color: THEME.textMuted,
-                }}
-              >
-                / {diskLimitBytes > 0 ? formatBytes(diskLimitBytes, 1) : unlimitedLabel}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Telemetry Stack: Network I/O + Disk I/O */}
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-          }}
-        >
-          {/* Network I/O Panel */}
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 12,
+              borderRadius: 10,
               paddingLeft: 16,
               paddingRight: 16,
               paddingTop: 12,
-              paddingBottom: 12,
+              paddingBottom: 10,
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              overflow: 'hidden',
             }}
           >
             <div
@@ -506,117 +787,101 @@ export function ServerDashboardCard(props: ServerDashboardCardProps) {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: THEME.textSecondary,
-                  letterSpacing: '0.07em',
-                }}
-              >
-                {labels.network ?? 'NETWORK I/O'}
-              </span>
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 999,
-                  backgroundColor: THEME.cyan,
-                }}
-              />
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                gap: 12,
+                gap: 10,
               }}
             >
               <div
                 style={{
-                  flex: 1,
-                  backgroundColor: THEME.surfaceElevated,
-                  border: `1px solid ${THEME.borderSubtle}`,
-                  borderRadius: 8,
-                  paddingLeft: 11,
-                  paddingRight: 11,
-                  paddingTop: 8,
-                  paddingBottom: 8,
                   display: 'flex',
-                  flexDirection: 'column',
-                  gap: 3,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 7,
+                  minWidth: 0,
+                  flex: 1,
+                  overflow: 'hidden',
                 }}
               >
-                <span style={{ fontSize: 10, fontWeight: 700, color: THEME.cyan }}>
-                  ↓ {labels.rx ?? 'RX IN'}
+                <div
+                  style={{
+                    width: 10,
+                    height: 3,
+                    borderRadius: 999,
+                    backgroundColor: THEME.cyan,
+                    flexShrink: 0,
+                  }}
+                />
+                <span
+                  style={{
+                    fontFamily: FONT_SANS,
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: THEME.textSecondary,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {truncateText(labels.cpuTrend ?? 'CPU trend', 32)}
+                </span>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'baseline',
+                  gap: 5,
+                  flexShrink: 0,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 11,
+                    color: THEME.textMuted,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {truncateText(labels.peak ?? 'Peak', 12)}
                 </span>
                 <span
                   dir="ltr"
                   style={{
                     direction: 'ltr',
                     fontFamily: FONT_MONO,
-                    fontSize: 15,
-                    fontWeight: 700,
-                    color: THEME.textPrimary,
-                    textAlign: rtl ? 'right' : 'left',
+                    fontSize: 11,
+                    color: THEME.textSecondary,
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  {formatBytes(networkRxBytes, 1)}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  flex: 1,
-                  backgroundColor: THEME.surfaceElevated,
-                  border: `1px solid ${THEME.borderSubtle}`,
-                  borderRadius: 8,
-                  paddingLeft: 11,
-                  paddingRight: 11,
-                  paddingTop: 8,
-                  paddingBottom: 8,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 3,
-                }}
-              >
-                <span style={{ fontSize: 10, fontWeight: 700, color: THEME.emerald }}>
-                  ↑ {labels.tx ?? 'TX OUT'}
-                </span>
-                <span
-                  dir="ltr"
-                  style={{
-                    direction: 'ltr',
-                    fontFamily: FONT_MONO,
-                    fontSize: 15,
-                    fontWeight: 700,
-                    color: THEME.textPrimary,
-                    textAlign: rtl ? 'right' : 'left',
-                  }}
-                >
-                  {formatBytes(networkTxBytes, 1)}
+                  {formatPercent(cpuPeak, 1)}
                 </span>
               </div>
             </div>
+
+            <AreaSparkline
+              values={cpuSeries}
+              width={412}
+              height={88}
+              color={THEME.cyan}
+              minValue={0}
+              maxValue={Math.max(100, cpuPeak)}
+              gradientId="dash-cpu-spark"
+            />
           </div>
 
-          {/* Disk I/O Panel */}
+          {/* Memory Sparkline */}
           <div
             style={{
               flex: 1,
               backgroundColor: THEME.surface,
               border: `1px solid ${THEME.border}`,
-              borderRadius: 12,
+              borderRadius: 10,
               paddingLeft: 16,
               paddingRight: 16,
               paddingTop: 12,
-              paddingBottom: 12,
+              paddingBottom: 10,
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              overflow: 'hidden',
             }}
           >
             <div
@@ -625,260 +890,85 @@ export function ServerDashboardCard(props: ServerDashboardCardProps) {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: THEME.textSecondary,
-                  letterSpacing: '0.07em',
-                }}
-              >
-                {labels.diskIo ?? 'DISK I/O'}
-              </span>
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 999,
-                  backgroundColor: THEME.sky,
-                }}
-              />
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                gap: 12,
+                gap: 10,
               }}
             >
               <div
                 style={{
-                  flex: 1,
-                  backgroundColor: THEME.surfaceElevated,
-                  border: `1px solid ${THEME.borderSubtle}`,
-                  borderRadius: 8,
-                  paddingLeft: 11,
-                  paddingRight: 11,
-                  paddingTop: 8,
-                  paddingBottom: 8,
                   display: 'flex',
-                  flexDirection: 'column',
-                  gap: 3,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 7,
+                  minWidth: 0,
+                  flex: 1,
+                  overflow: 'hidden',
                 }}
               >
-                <span style={{ fontSize: 10, fontWeight: 700, color: THEME.sky }}>
-                  {labels.read ?? 'READ'}
+                <div
+                  style={{
+                    width: 10,
+                    height: 3,
+                    borderRadius: 999,
+                    backgroundColor: THEME.sky,
+                    flexShrink: 0,
+                  }}
+                />
+                <span
+                  style={{
+                    fontFamily: FONT_SANS,
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: THEME.textSecondary,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {truncateText(labels.ramTrend ?? 'Memory trend', 32)}
+                </span>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'baseline',
+                  gap: 5,
+                  flexShrink: 0,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 11,
+                    color: THEME.textMuted,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {truncateText(labels.peak ?? 'Peak', 12)}
                 </span>
                 <span
                   dir="ltr"
                   style={{
                     direction: 'ltr',
                     fontFamily: FONT_MONO,
-                    fontSize: 15,
-                    fontWeight: 700,
-                    color: THEME.textPrimary,
-                    textAlign: rtl ? 'right' : 'left',
+                    fontSize: 11,
+                    color: THEME.textSecondary,
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  {formatBytes(diskReadBytes, 1)}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  flex: 1,
-                  backgroundColor: THEME.surfaceElevated,
-                  border: `1px solid ${THEME.borderSubtle}`,
-                  borderRadius: 8,
-                  paddingLeft: 11,
-                  paddingRight: 11,
-                  paddingTop: 8,
-                  paddingBottom: 8,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 3,
-                }}
-              >
-                <span style={{ fontSize: 10, fontWeight: 700, color: THEME.amber }}>
-                  {labels.write ?? 'WRITE'}
-                </span>
-                <span
-                  dir="ltr"
-                  style={{
-                    direction: 'ltr',
-                    fontFamily: FONT_MONO,
-                    fontSize: 15,
-                    fontWeight: 700,
-                    color: THEME.textPrimary,
-                    textAlign: rtl ? 'right' : 'left',
-                  }}
-                >
-                  {formatBytes(diskWriteBytes, 1)}
+                  {formatPercent(ramPeak, 1)}
                 </span>
               </div>
             </div>
+
+            <AreaSparkline
+              values={ramSeries}
+              width={412}
+              height={88}
+              color={THEME.sky}
+              minValue={0}
+              maxValue={100}
+              gradientId="dash-ram-spark"
+            />
           </div>
-        </div>
-      </div>
-
-      {/* Bottom Sparklines: Historical CPU & RAM */}
-      <div
-        style={{
-          height: 140,
-          display: 'flex',
-          flexDirection: 'row',
-          gap: 16,
-        }}
-      >
-        {/* CPU Sparkline */}
-        <div
-          style={{
-            flex: 1,
-            backgroundColor: THEME.surface,
-            border: `1px solid ${THEME.border}`,
-            borderRadius: 12,
-            paddingLeft: 16,
-            paddingRight: 16,
-            paddingTop: 12,
-            paddingBottom: 10,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 2,
-                  backgroundColor: THEME.cyan,
-                }}
-              />
-              <span
-                style={{
-                  fontFamily: FONT_SANS,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: THEME.textSecondary,
-                  letterSpacing: '0.06em',
-                }}
-              >
-                {labels.cpuTrend ?? 'CPU UTILIZATION TREND'}
-              </span>
-            </div>
-            <span
-              style={{
-                fontFamily: FONT_MONO,
-                fontSize: 11,
-                color: THEME.textMuted,
-              }}
-            >
-              {labels.peak ?? 'PEAK'} {formatPercent(cpuPeak, 1)}
-            </span>
-          </div>
-
-          <AreaSparkline
-            values={cpuSeries}
-            width={413}
-            height={88}
-            color={THEME.cyan}
-            minValue={0}
-            maxValue={Math.max(100, cpuPeak)}
-            gradientId="dash-cpu-spark"
-          />
-        </div>
-
-        {/* Memory Sparkline */}
-        <div
-          style={{
-            flex: 1,
-            backgroundColor: THEME.surface,
-            border: `1px solid ${THEME.border}`,
-            borderRadius: 12,
-            paddingLeft: 16,
-            paddingRight: 16,
-            paddingTop: 12,
-            paddingBottom: 10,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 2,
-                  backgroundColor: THEME.emerald,
-                }}
-              />
-              <span
-                style={{
-                  fontFamily: FONT_SANS,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: THEME.textSecondary,
-                  letterSpacing: '0.06em',
-                }}
-              >
-                {labels.ramTrend ?? 'MEMORY UTILIZATION TREND'}
-              </span>
-            </div>
-            <span
-              style={{
-                fontFamily: FONT_MONO,
-                fontSize: 11,
-                color: THEME.textMuted,
-              }}
-            >
-              {labels.peak ?? 'PEAK'} {formatPercent(ramPeak, 1)}
-            </span>
-          </div>
-
-          <AreaSparkline
-            values={ramSeries}
-            width={413}
-            height={88}
-            color={THEME.emerald}
-            minValue={0}
-            maxValue={100}
-            gradientId="dash-ram-spark"
-          />
         </div>
       </div>
     </CardShell>

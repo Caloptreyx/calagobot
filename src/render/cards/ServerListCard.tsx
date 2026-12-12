@@ -1,5 +1,5 @@
 import type { ServerState } from '../../calagopus/types.js';
-import { CardShell, MetaTag } from '../chrome.js';
+import { CardShell } from '../chrome.js';
 import { clampPercent, formatPercent, truncateText } from '../format.js';
 import { ProgressBar } from '../svg-charts.js';
 import { FONT_MONO, THEME, getServerStateVisual } from '../theme.js';
@@ -74,33 +74,42 @@ export function ServerListCard(props: ServerListCardProps) {
       height={SERVER_LIST_HEIGHT}
       accentColor={THEME.cyan}
       rtl={rtl}
-      footerText={labels.footer ?? THEME.footerText}
-      footerMeta={timestamp ?? `${labels.page ?? 'PAGE'} ${page}/${Math.max(1, totalPages)}`}
+      footerText={labels.footer}
+      footerMeta={timestamp}
     >
       {/* Header */}
       <div
         style={{
-          height: 56,
           display: 'flex',
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 16,
           marginBottom: 14,
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: 1 }}>
           <span
             style={{
               fontSize: 22,
               fontWeight: 700,
               color: THEME.textPrimary,
-              letterSpacing: '-0.015em',
+              letterSpacing: rtl ? '0' : '-0.015em',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
             }}
           >
-            {title ?? labels.title ?? 'SERVER FLEET'}
+            {truncateText(title ?? labels.title ?? 'Servers', 36)}
           </span>
-          <span style={{ fontSize: 12, color: THEME.textSecondary }}>
-            {subtitle ?? labels.subtitle ?? 'LIVE CONTAINER TELEMETRY OVERVIEW'}
+          <span
+            style={{
+              fontSize: 12,
+              color: THEME.textSecondary,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+            }}
+          >
+            {truncateText(subtitle ?? labels.subtitle ?? 'Live status and resource load', 56)}
           </span>
         </div>
 
@@ -109,7 +118,8 @@ export function ServerListCard(props: ServerListCardProps) {
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 10,
+            gap: 12,
+            flexShrink: 0,
           }}
         >
           <div
@@ -117,26 +127,34 @@ export function ServerListCard(props: ServerListCardProps) {
               display: 'flex',
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 7,
-              paddingLeft: 11,
-              paddingRight: 11,
-              paddingTop: 5,
-              paddingBottom: 5,
-              borderRadius: 8,
+              gap: 6,
+              paddingLeft: 10,
+              paddingRight: 10,
+              paddingTop: 4,
+              paddingBottom: 4,
+              borderRadius: 999,
               backgroundColor: THEME.emeraldSoft,
-              border: '1px solid rgba(16, 185, 129, 0.35)',
+              border: '1px solid rgba(34, 197, 94, 0.32)',
             }}
           >
             <div
               style={{
-                width: 7,
-                height: 7,
+                width: 6,
+                height: 6,
                 borderRadius: 999,
                 backgroundColor: THEME.emerald,
               }}
             />
-            <span style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: THEME.emerald }}>
-              {computedOnline} {labels.online ?? 'ONLINE'}
+            <span
+              style={{
+                fontFamily: FONT_MONO,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: THEME.emerald,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {computedOnline}/{totalServers} {truncateText(labels.online ?? 'online', 12)}
             </span>
           </div>
 
@@ -144,272 +162,313 @@ export function ServerListCard(props: ServerListCardProps) {
             style={{
               display: 'flex',
               alignItems: 'center',
-              paddingLeft: 11,
-              paddingRight: 11,
-              paddingTop: 5,
-              paddingBottom: 5,
-              borderRadius: 8,
+              paddingLeft: 10,
+              paddingRight: 10,
+              paddingTop: 4,
+              paddingBottom: 4,
+              borderRadius: 6,
               backgroundColor: THEME.surface,
               border: `1px solid ${THEME.border}`,
             }}
           >
-            <span style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: THEME.textPrimary }}>
-              {totalServers} {labels.total ?? 'TOTAL'}
-            </span>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              paddingLeft: 11,
-              paddingRight: 11,
-              paddingTop: 5,
-              paddingBottom: 5,
-              borderRadius: 8,
-              backgroundColor: THEME.cyanSoft,
-              border: `1px solid ${THEME.borderCyan}`,
-            }}
-          >
-            <span style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: THEME.cyan }}>
-              {labels.page ?? 'PAGE'} {page}/{Math.max(1, totalPages)}
+            <span
+              style={{
+                fontFamily: FONT_MONO,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: THEME.textSecondary,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {truncateText(labels.page ?? 'Page', 10)} {page}/{Math.max(1, totalPages)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Column Headers */}
-      <div
-        style={{
-          height: 30,
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingLeft: 14,
-          paddingRight: 14,
-          gap: 8,
-          backgroundColor: THEME.surfaceInset,
-          border: `1px solid ${THEME.borderSubtle}`,
-          borderRadius: 8,
-          marginBottom: 8,
-        }}
-      >
-        <span style={{ width: 256, fontSize: 10, fontWeight: 700, color: THEME.textMuted, letterSpacing: '0.07em' }}>
-          {labels.colServer ?? 'SERVER'}
-        </span>
-        <span style={{ width: 132, fontSize: 10, fontWeight: 700, color: THEME.textMuted, letterSpacing: '0.07em' }}>
-          {labels.colNode ?? 'NODE'}
-        </span>
-        <span style={{ width: 158, fontSize: 10, fontWeight: 700, color: THEME.textMuted, letterSpacing: '0.07em' }}>
-          {labels.colCpu ?? 'CPU'}
-        </span>
-        <span style={{ width: 158, fontSize: 10, fontWeight: 700, color: THEME.textMuted, letterSpacing: '0.07em' }}>
-          {labels.colRam ?? 'MEMORY'}
-        </span>
-        <span
-          style={{
-            flex: 1,
-            fontSize: 10,
-            fontWeight: 700,
-            color: THEME.textMuted,
-            letterSpacing: '0.07em',
-            textAlign: rtl ? 'left' : 'right',
-          }}
-        >
-          {labels.colEndpoint ?? 'ENDPOINT'}
-        </span>
-      </div>
-
-      {/* Fleet Rows (up to 6) */}
+      {/* Unified Table Surface (minimal hairline dividers instead of 7 separate boxes) */}
       <div
         style={{
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          gap: 6,
+          backgroundColor: THEME.surface,
+          border: `1px solid ${THEME.border}`,
+          borderRadius: 10,
+          overflow: 'hidden',
         }}
       >
-        {visibleServers.length === 0 ? (
-          <div
+        {/* Column Headers */}
+        <div
+          style={{
+            height: 32,
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingLeft: 16,
+            paddingRight: 16,
+            gap: 10,
+            backgroundColor: THEME.surfaceInset,
+            borderBottom: `1px solid ${THEME.border}`,
+            flexShrink: 0,
+          }}
+        >
+          <span style={{ width: 266, fontSize: 10.5, fontWeight: 600, color: THEME.textMuted, whiteSpace: 'nowrap' }}>
+            {truncateText(labels.colServer ?? 'Server', 20)}
+          </span>
+          <span style={{ width: 124, fontSize: 10.5, fontWeight: 600, color: THEME.textMuted, whiteSpace: 'nowrap' }}>
+            {truncateText(labels.colNode ?? 'Node', 14)}
+          </span>
+          <span style={{ width: 156, fontSize: 10.5, fontWeight: 600, color: THEME.textMuted, whiteSpace: 'nowrap' }}>
+            {truncateText(labels.colCpu ?? 'CPU', 14)}
+          </span>
+          <span style={{ width: 156, fontSize: 10.5, fontWeight: 600, color: THEME.textMuted, whiteSpace: 'nowrap' }}>
+            {truncateText(labels.colRam ?? 'Memory', 14)}
+          </span>
+          <span
             style={{
               flex: 1,
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 12,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              fontSize: 10.5,
+              fontWeight: 600,
+              color: THEME.textMuted,
+              textAlign: rtl ? 'left' : 'right',
+              whiteSpace: 'nowrap',
             }}
           >
-            <span style={{ fontSize: 14, color: THEME.textMuted }}>
-              {labels.empty ?? 'No servers found on this page.'}
-            </span>
-          </div>
-        ) : (
-          visibleServers.map((srv, idx) => {
-            const vis = getServerStateVisual(srv.state);
-            const cpuVal = clampPercent(srv.cpuPercent);
-            const memVal = clampPercent(srv.memoryPercent);
+            {truncateText(labels.colEndpoint ?? 'Address', 16)}
+          </span>
+        </div>
 
-            return (
-              <div
-                key={`${srv.uuidShort}-${idx}`}
-                style={{
-                  height: 57,
-                  display: 'flex',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingLeft: 14,
-                  paddingRight: 14,
-                  gap: 8,
-                  backgroundColor: idx % 2 === 0 ? THEME.surface : '#0E1524',
-                  border: `1px solid ${THEME.border}`,
-                  borderRadius: 10,
-                }}
-              >
-                {/* State LED + Server Name & Meta */}
+        {/* Fleet Rows (up to 6) */}
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          {visibleServers.length === 0 ? (
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <span style={{ fontSize: 13.5, color: THEME.textMuted }}>
+                {labels.empty ?? 'No servers found on this page.'}
+              </span>
+            </div>
+          ) : (
+            visibleServers.map((srv, idx) => {
+              const vis = getServerStateVisual(srv.state);
+              const cpuVal = clampPercent(srv.cpuPercent);
+              const memVal = clampPercent(srv.memoryPercent);
+              const statusColor = srv.suspended ? THEME.crimson : vis.color;
+              const explicitStateText = srv.suspended
+                ? 'Suspended'
+                : (srv.stateLabel ?? vis.defaultLabel);
+
+              return (
                 <div
+                  key={`${srv.uuidShort}-${idx}`}
                   style={{
-                    width: 256,
+                    flex: 1,
+                    maxHeight: 68,
                     display: 'flex',
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 11,
+                    paddingLeft: 16,
+                    paddingRight: 16,
+                    gap: 10,
+                    borderBottom:
+                      idx < visibleServers.length - 1
+                        ? `1px solid ${THEME.borderSubtle}`
+                        : undefined,
                   }}
                 >
+                  {/* State indicator + explicit state text + Server Name */}
                   <div
                     style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: 999,
-                      backgroundColor: srv.suspended ? THEME.crimson : vis.color,
-                      flexShrink: 0,
-                    }}
-                  />
-                  <div
-                    style={{
+                      width: 266,
                       display: 'flex',
-                      flexDirection: 'column',
-                      gap: 2,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 11,
                       minWidth: 0,
                     }}
                   >
-                    <span
+                    <div
                       style={{
-                        fontSize: 14,
-                        fontWeight: 700,
-                        color: THEME.textPrimary,
+                        width: 8,
+                        height: 8,
+                        borderRadius: 999,
+                        backgroundColor: statusColor,
+                        flexShrink: 0,
                       }}
-                    >
-                      {truncateText(srv.name, 22)}
-                    </span>
+                    />
                     <div
                       style={{
                         display: 'flex',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 6,
+                        flexDirection: 'column',
+                        gap: 2,
+                        minWidth: 0,
                       }}
                     >
-                      <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: THEME.textMuted }}>
-                        {srv.uuidShort}
+                      <span
+                        style={{
+                          fontSize: 13.5,
+                          fontWeight: 600,
+                          color: THEME.textPrimary,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {truncateText(srv.name, 23)}
                       </span>
-                      {srv.eggName ? (
-                        <span style={{ fontSize: 10, color: THEME.textSecondary }}>
-                          • {truncateText(srv.eggName, 16)}
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 600,
+                            color: statusColor,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {truncateText(explicitStateText, 12)}
                         </span>
-                      ) : null}
+                        <span
+                          dir="ltr"
+                          style={{
+                            direction: 'ltr',
+                            fontFamily: FONT_MONO,
+                            fontSize: 10,
+                            color: THEME.textMuted,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {srv.uuidShort}
+                        </span>
+                        {srv.eggName ? (
+                          <span style={{ fontSize: 10, color: THEME.textSecondary, whiteSpace: 'nowrap' }}>
+                            · {truncateText(srv.eggName, 14)}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Node Tag */}
-                <div style={{ width: 132, display: 'flex', flexDirection: 'row' }}>
-                  <MetaTag text={truncateText(srv.nodeName, 14)} />
-                </div>
+                  {/* Node */}
+                  <div style={{ width: 124, display: 'flex', alignItems: 'center' }}>
+                    <span
+                      style={{
+                        fontFamily: FONT_MONO,
+                        fontSize: 11,
+                        color: THEME.textSecondary,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {truncateText(srv.nodeName, 14)}
+                    </span>
+                  </div>
 
-                {/* CPU Mini Progress */}
-                <div
-                  style={{
-                    width: 158,
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <ProgressBar
-                    percent={cpuVal}
-                    width={96}
-                    height={7}
-                    healthyColor={THEME.cyan}
-                  />
-                  <span
+                  {/* CPU Bar (restrained teal healthy, amber/red threshold) */}
+                  <div
                     style={{
-                      fontFamily: FONT_MONO,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: THEME.textPrimary,
-                      width: 48,
+                      width: 156,
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
                     }}
                   >
-                    {srv.cpuDisplay ?? formatPercent(cpuVal, 0)}
-                  </span>
-                </div>
+                    <ProgressBar
+                      percent={cpuVal}
+                      width={92}
+                      height={6}
+                      healthyColor={THEME.cyan}
+                    />
+                    <span
+                      dir="ltr"
+                      style={{
+                        direction: 'ltr',
+                        fontFamily: FONT_MONO,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: THEME.textPrimary,
+                        width: 50,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {srv.cpuDisplay ?? formatPercent(cpuVal, 0)}
+                    </span>
+                  </div>
 
-                {/* RAM Mini Progress */}
-                <div
-                  style={{
-                    width: 158,
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <ProgressBar
-                    percent={memVal}
-                    width={96}
-                    height={7}
-                    healthyColor={THEME.emerald}
-                  />
-                  <span
+                  {/* Memory Bar (restrained teal healthy, amber/red threshold) */}
+                  <div
                     style={{
-                      fontFamily: FONT_MONO,
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: THEME.textPrimary,
-                      width: 48,
+                      width: 156,
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
                     }}
                   >
-                    {srv.memoryDisplay ?? formatPercent(memVal, 0)}
-                  </span>
-                </div>
+                    <ProgressBar
+                      percent={memVal}
+                      width={92}
+                      height={6}
+                      healthyColor={THEME.cyan}
+                    />
+                    <span
+                      dir="ltr"
+                      style={{
+                        direction: 'ltr',
+                        fontFamily: FONT_MONO,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: THEME.textPrimary,
+                        width: 50,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {srv.memoryDisplay ?? formatPercent(memVal, 0)}
+                    </span>
+                  </div>
 
-                {/* Primary Endpoint */}
-                <div
-                  style={{
-                    flex: 1,
-                    display: 'flex',
-                    justifyContent: 'flex-end',
-                  }}
-                >
-                  <span
-                    dir="ltr"
+                  {/* Primary Endpoint */}
+                  <div
                     style={{
-                      direction: 'ltr',
-                      fontFamily: FONT_MONO,
-                      fontSize: 11,
-                      color: srv.address ? THEME.cyan : THEME.textMuted,
+                      flex: 1,
+                      display: 'flex',
+                      justifyContent: 'flex-end',
                     }}
                   >
-                    {srv.address ? truncateText(srv.address, 21) : '—'}
-                  </span>
+                    <span
+                      dir="ltr"
+                      style={{
+                        direction: 'ltr',
+                        fontFamily: FONT_MONO,
+                        fontSize: 11,
+                        color: srv.address ? THEME.textSecondary : THEME.textMuted,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {srv.address ? truncateText(srv.address, 21) : '—'}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            );
-          })
-        )}
+              );
+            })
+          )}
+        </div>
       </div>
     </CardShell>
   );

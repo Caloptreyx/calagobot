@@ -1,8 +1,8 @@
-import { clampPercent, formatPercent } from './format.js';
+import { clampPercent, formatPercent, truncateText } from './format.js';
 import { FONT_MONO, FONT_SANS, THEME, getThresholdColor } from './theme.js';
 
 // ---------------------------------------------------------------------------
-// 1. RadialGauge — 270° or 360° telemetry arc gauge
+// 1. RadialGauge — clean 270° or 360° telemetry arc gauge
 // ---------------------------------------------------------------------------
 
 export interface RadialGaugeProps {
@@ -52,7 +52,7 @@ export function RadialGauge({
   const activeColor = color ?? getThresholdColor(clamped, THEME.cyan);
   const cx = size / 2;
   const cy = size / 2;
-  const radius = size / 2 - strokeWidth - 6;
+  const radius = size / 2 - strokeWidth - 4;
 
   const startAngle = arcDegrees === 270 ? -135 : 0;
   const endAngle = startAngle + arcDegrees;
@@ -62,18 +62,10 @@ export function RadialGauge({
   const activePath =
     clamped > 0.4 ? describeArc(cx, cy, radius, startAngle, activeEnd) : null;
 
-  // Subtle calibration ticks along outer perimeter
-  const tickCount = arcDegrees === 270 ? 9 : 12;
-  const ticks: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-  for (let i = 0; i <= tickCount; i++) {
-    if (arcDegrees === 360 && i === tickCount) continue;
-    const angle = startAngle + (arcDegrees * i) / tickCount;
-    const inner = polarToCartesian(cx, cy, radius + strokeWidth / 2 + 2, angle);
-    const outer = polarToCartesian(cx, cy, radius + strokeWidth / 2 + 5, angle);
-    ticks.push({ x1: inner.x, y1: inner.y, x2: outer.x, y2: outer.y });
-  }
-
   const displayValue = valueText ?? formatPercent(clamped, 1);
+  const safeLabel = truncateText(label, 22);
+  const labelFontSize = safeLabel.length > 13 ? 9.5 : safeLabel.length > 9 ? 10 : 11;
+  const innerInset = strokeWidth + 8;
 
   return (
     <div
@@ -93,17 +85,6 @@ export function RadialGauge({
         height={size}
         viewBox={`0 0 ${size} ${size}`}
       >
-        {ticks.map((t, idx) => (
-          <line
-            key={idx}
-            x1={t.x1.toFixed(1)}
-            y1={t.y1.toFixed(1)}
-            x2={t.x2.toFixed(1)}
-            y2={t.y2.toFixed(1)}
-            stroke="#263550"
-            strokeWidth={1.2}
-          />
-        ))}
         <path
           d={trackPath}
           fill="none"
@@ -122,7 +103,7 @@ export function RadialGauge({
         ) : null}
       </svg>
 
-      {/* Crisp native Takumi typography overlay inside gauge center */}
+      {/* Center readout constrained safely inside arc radius */}
       <div
         style={{
           position: 'absolute',
@@ -130,11 +111,15 @@ export function RadialGauge({
           left: 0,
           width: size,
           height: size,
+          paddingLeft: innerInset,
+          paddingRight: innerInset,
+          paddingTop: arcDegrees === 270 ? 6 : 0,
+          boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          paddingTop: arcDegrees === 270 ? 6 : 0,
+          overflow: 'hidden',
         }}
       >
         <span
@@ -142,10 +127,11 @@ export function RadialGauge({
           style={{
             direction: 'ltr',
             fontFamily: FONT_MONO,
-            fontSize: size >= 130 ? 22 : 18,
+            fontSize: size >= 130 ? 21 : 17,
             fontWeight: 700,
             color: THEME.textPrimary,
             lineHeight: 1.1,
+            whiteSpace: 'nowrap',
           }}
         >
           {displayValue}
@@ -153,14 +139,18 @@ export function RadialGauge({
         <span
           style={{
             fontFamily: FONT_SANS,
-            fontSize: 11,
-            fontWeight: 700,
-            color: activeColor,
-            letterSpacing: '0.08em',
+            fontSize: labelFontSize,
+            fontWeight: 600,
+            color: THEME.textSecondary,
             marginTop: 4,
+            textAlign: 'center',
+            lineHeight: 1.15,
+            maxWidth: '100%',
+            overflow: 'hidden',
+            whiteSpace: 'nowrap',
           }}
         >
-          {label}
+          {safeLabel}
         </span>
         {sublabel ? (
           <span
@@ -169,6 +159,7 @@ export function RadialGauge({
               fontSize: 10,
               color: THEME.textMuted,
               marginTop: 2,
+              whiteSpace: 'nowrap',
             }}
           >
             {sublabel}
@@ -180,7 +171,7 @@ export function RadialGauge({
 }
 
 // ---------------------------------------------------------------------------
-// 2. AreaSparkline — smooth polyline + gradient area + gridlines + current dot
+// 2. AreaSparkline — smooth polyline + subtle fill + gridlines + current dot
 // ---------------------------------------------------------------------------
 
 export interface AreaSparklineProps {
@@ -273,9 +264,9 @@ export function AreaSparkline({
   gradientId = 'spark-grad',
 }: AreaSparklineProps) {
   const clean = sanitizeSeries(values);
-  const padX = 6;
-  const padTop = 8;
-  const padBottom = 6;
+  const padX = 8;
+  const padTop = 10;
+  const padBottom = 8;
 
   const computedMin =
     minValue !== undefined ? minValue : clean.length > 0 ? Math.min(0, ...clean) : 0;
@@ -321,7 +312,7 @@ export function AreaSparkline({
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.32} />
+          <stop offset="0%" stopColor={color} stopOpacity={0.2} />
           <stop offset="100%" stopColor={color} stopOpacity={0.01} />
         </linearGradient>
       </defs>
@@ -347,37 +338,28 @@ export function AreaSparkline({
           d={linePath}
           fill="none"
           stroke={color}
-          strokeWidth={2.2}
+          strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       ) : null}
 
       {showDot && last ? (
-        <g>
-          <circle
-            cx={last.x.toFixed(1)}
-            cy={last.y.toFixed(1)}
-            r={5.5}
-            fill={color}
-            fillOpacity={0.25}
-          />
-          <circle
-            cx={last.x.toFixed(1)}
-            cy={last.y.toFixed(1)}
-            r={3}
-            fill={color}
-            stroke="#0B0F17"
-            strokeWidth={1.2}
-          />
-        </g>
+        <circle
+          cx={last.x.toFixed(1)}
+          cy={last.y.toFixed(1)}
+          r={3}
+          fill={color}
+          stroke={THEME.surface}
+          strokeWidth={1.5}
+        />
       ) : null}
     </svg>
   );
 }
 
 // ---------------------------------------------------------------------------
-// 3. DualSeriesChart — two-line SVG chart with Y/X ticks & legend dots
+// 3. DualSeriesChart — two-series SVG chart with distinct line styles & RTL-safe axes
 // ---------------------------------------------------------------------------
 
 export interface ChartSeries {
@@ -413,7 +395,6 @@ export function DualSeriesChart({
   minValue = 0,
   yTickFormatter = (v) => `${Math.round(v)}`,
   xLabels = [],
-  rtl = false,
   idPrefix = 'dual',
 }: DualSeriesChartProps) {
   const cleanA = sanitizeSeries(seriesA.values);
@@ -427,15 +408,16 @@ export function DualSeriesChart({
         ? minValue + 10
         : rawMax * 1.15;
 
-  const yAxisWidth = 54;
-  const headerHeight = 26;
+  const isCompact = width < 520;
+  const yAxisWidth = 56;
+  const headerHeight = 24;
   const xAxisHeight = xLabels.length > 0 ? 18 : 0;
   const plotWidth = Math.max(80, width - yAxisWidth - 8);
   const plotHeight = Math.max(48, height - headerHeight - xAxisHeight - 8);
 
-  const padX = 5;
-  const padTop = 8;
-  const padBottom = 6;
+  const padX = 7;
+  const padTop = 10;
+  const padBottom = 8;
 
   const coordsA = buildCoords(
     cleanA,
@@ -482,6 +464,9 @@ export function DualSeriesChart({
   const lastA = coordsA[coordsA.length - 1];
   const lastB = coordsB[coordsB.length - 1];
 
+  const safeTitle = truncateText(title, isCompact ? 28 : 48);
+  const maxSeriesLabelChars = isCompact ? 13 : 24;
+
   return (
     <div
       style={{
@@ -490,9 +475,10 @@ export function DualSeriesChart({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
+        overflow: 'hidden',
       }}
     >
-      {/* Header + Legend */}
+      {/* Header + Legend (follows card reading direction, safe against long labels) */}
       <div
         style={{
           height: headerHeight,
@@ -500,18 +486,22 @@ export function DualSeriesChart({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 12,
+          gap: 10,
+          overflow: 'hidden',
         }}
       >
         <span
           style={{
             fontSize: 12,
-            fontWeight: 700,
+            fontWeight: 600,
             color: THEME.textPrimary,
-            letterSpacing: '0.04em',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            minWidth: 0,
+            flexShrink: 1,
           }}
         >
-          {title}
+          {safeTitle}
         </span>
 
         <div
@@ -519,7 +509,8 @@ export function DualSeriesChart({
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 14,
+            gap: isCompact ? 10 : 14,
+            flexShrink: 0,
           }}
         >
           {[seriesA, seriesB].map((s, idx) => (
@@ -529,25 +520,55 @@ export function DualSeriesChart({
                 display: 'flex',
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                gap: 5,
               }}
             >
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 999,
-                  backgroundColor: s.color,
-                }}
-              />
+              {/* Distinct solid vs dashed swatch so series never rely on color alone */}
+              {s.dashed ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 2,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 5,
+                      height: 2.5,
+                      borderRadius: 1,
+                      backgroundColor: s.color,
+                    }}
+                  />
+                  <div
+                    style={{
+                      width: 5,
+                      height: 2.5,
+                      borderRadius: 1,
+                      backgroundColor: s.color,
+                    }}
+                  />
+                </div>
+              ) : (
+                <div
+                  style={{
+                    width: 10,
+                    height: 3,
+                    borderRadius: 999,
+                    backgroundColor: s.color,
+                  }}
+                />
+              )}
               <span
                 style={{
                   fontSize: 11,
                   color: THEME.textSecondary,
-                  fontWeight: 600,
+                  fontWeight: 500,
+                  whiteSpace: 'nowrap',
                 }}
               >
-                {s.label}
+                {truncateText(s.label, maxSeriesLabelChars)}
               </span>
               {s.currentText ? (
                 <span
@@ -556,8 +577,9 @@ export function DualSeriesChart({
                     direction: 'ltr',
                     fontFamily: FONT_MONO,
                     fontSize: 11,
-                    fontWeight: 700,
-                    color: s.color,
+                    fontWeight: 600,
+                    color: THEME.textPrimary,
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {s.currentText}
@@ -568,9 +590,11 @@ export function DualSeriesChart({
         </div>
       </div>
 
-      {/* Y-Axis + Plot Area */}
+      {/* Y-Axis + Plot Area (always LTR so time coordinates and Y-axis ticks align without RTL clipping) */}
       <div
+        dir="ltr"
         style={{
+          direction: 'ltr',
           display: 'flex',
           flexDirection: 'row',
           alignItems: 'stretch',
@@ -585,8 +609,8 @@ export function DualSeriesChart({
             flexDirection: 'column',
             justifyContent: 'space-between',
             alignItems: 'flex-end',
-            paddingTop: 2,
-            paddingBottom: 2,
+            paddingTop: 4,
+            paddingBottom: 4,
             flexShrink: 0,
           }}
         >
@@ -599,6 +623,7 @@ export function DualSeriesChart({
                 fontFamily: FONT_MONO,
                 fontSize: 10,
                 color: THEME.textMuted,
+                whiteSpace: 'nowrap',
               }}
             >
               {yTickFormatter(tv)}
@@ -614,11 +639,11 @@ export function DualSeriesChart({
         >
           <defs>
             <linearGradient id={`${idPrefix}-a`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={seriesA.color} stopOpacity={0.24} />
+              <stop offset="0%" stopColor={seriesA.color} stopOpacity={0.18} />
               <stop offset="100%" stopColor={seriesA.color} stopOpacity={0.01} />
             </linearGradient>
             <linearGradient id={`${idPrefix}-b`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={seriesB.color} stopOpacity={0.18} />
+              <stop offset="0%" stopColor={seriesB.color} stopOpacity={0.14} />
               <stop offset="100%" stopColor={seriesB.color} stopOpacity={0.01} />
             </linearGradient>
           </defs>
@@ -644,7 +669,7 @@ export function DualSeriesChart({
               d={pathB}
               fill="none"
               stroke={seriesB.color}
-              strokeWidth={seriesB.dashed ? 1.8 : 2}
+              strokeWidth={1.8}
               strokeDasharray={seriesB.dashed ? '5 4' : undefined}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -656,7 +681,7 @@ export function DualSeriesChart({
               d={pathA}
               fill="none"
               stroke={seriesA.color}
-              strokeWidth={2.2}
+              strokeWidth={2}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -666,26 +691,26 @@ export function DualSeriesChart({
             <circle
               cx={lastB.x.toFixed(1)}
               cy={lastB.y.toFixed(1)}
-              r={2.8}
+              r={2.6}
               fill={seriesB.color}
-              stroke="#0B0F17"
-              strokeWidth={1}
+              stroke={THEME.surface}
+              strokeWidth={1.2}
             />
           ) : null}
           {lastA ? (
             <circle
               cx={lastA.x.toFixed(1)}
               cy={lastA.y.toFixed(1)}
-              r={3.2}
+              r={3}
               fill={seriesA.color}
-              stroke="#0B0F17"
-              strokeWidth={1.2}
+              stroke={THEME.surface}
+              strokeWidth={1.4}
             />
           ) : null}
         </svg>
       </div>
 
-      {/* X-Axis Timestamps */}
+      {/* X-Axis Timestamps (aligned with LTR plot bounds) */}
       {xLabels.length > 0 ? (
         <div
           dir="ltr"
@@ -696,8 +721,8 @@ export function DualSeriesChart({
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            paddingLeft: rtl ? 0 : yAxisWidth + 8,
-            paddingRight: rtl ? yAxisWidth + 8 : 0,
+            paddingLeft: yAxisWidth + 8,
+            paddingRight: 0,
           }}
         >
           {xLabels.map((lbl, idx) => (
@@ -707,6 +732,7 @@ export function DualSeriesChart({
                 fontFamily: FONT_MONO,
                 fontSize: 10,
                 color: THEME.textMuted,
+                whiteSpace: 'nowrap',
               }}
             >
               {lbl}
@@ -798,7 +824,7 @@ export function StackedBar({
   segments,
   total,
   width,
-  height = 18,
+  height = 16,
   trackColor = THEME.trackBg,
   clipId = 'stacked-bar-clip',
 }: StackedBarProps) {
@@ -806,7 +832,7 @@ export function StackedBar({
     total > 0
       ? total
       : segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
-  const rx = Math.min(6, height / 2);
+  const rx = Math.min(5, height / 2);
   const gap = 2;
 
   const rects: Array<{ x: number; w: number; color: string }> = [];

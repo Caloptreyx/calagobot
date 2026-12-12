@@ -66,424 +66,467 @@ export function AccountProfileCard(props: AccountProfileCardProps) {
     labels = {},
   } = props;
 
-  const accent = isAdmin ? THEME.sky : THEME.cyan;
   const displayEmail = maskEmail ? maskEmailAddress(email) : email;
   const initials = getInitials(fullName || username);
+
+  const permColumns = [
+    {
+      label: truncateText(labels.userPerms ?? 'User', 14),
+      count: permissionCounts.user,
+    },
+    {
+      label: truncateText(labels.serverPerms ?? 'Server', 14),
+      count: permissionCounts.server,
+    },
+    {
+      label: truncateText(labels.adminPerms ?? 'Admin', 14),
+      count: permissionCounts.admin,
+    },
+  ];
 
   return (
     <CardShell
       width={ACCOUNT_PROFILE_WIDTH}
       height={ACCOUNT_PROFILE_HEIGHT}
-      accentColor={accent}
+      accentColor={THEME.cyan}
       rtl={rtl}
-      footerText={labels.footer ?? THEME.footerText}
-      footerMeta={timestamp ?? panelHost}
+      footerText={labels.footer}
+      footerMeta={timestamp}
     >
-      {/* Identity Header Card */}
       <div
         style={{
-          height: 100,
-          backgroundColor: THEME.surface,
-          border: `1px solid ${THEME.border}`,
-          borderRadius: 12,
-          paddingLeft: 18,
-          paddingRight: 18,
+          flex: 1,
           display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
+          flexDirection: 'column',
           justifyContent: 'space-between',
-          gap: 16,
-          marginBottom: 14,
+          gap: 12,
         }}
       >
+        {/* Identity Header */}
         <div
           style={{
+            height: 94,
+            backgroundColor: THEME.surface,
+            border: `1px solid ${THEME.border}`,
+            borderRadius: 10,
+            paddingLeft: 18,
+            paddingRight: 18,
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
+            justifyContent: 'space-between',
             gap: 16,
-            minWidth: 0,
           }}
         >
-          {/* Geometric Avatar Initials Badge */}
           <div
             style={{
-              width: 64,
-              height: 64,
-              borderRadius: 14,
-              backgroundColor: THEME.surfaceElevated,
-              border: `2px solid ${accent}`,
               display: 'flex',
+              flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
+              gap: 16,
+              minWidth: 0,
+              flex: 1,
+            }}
+          >
+            {/* Avatar Initials Badge */}
+            <div
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: 12,
+                backgroundColor: THEME.surfaceElevated,
+                border: `1.5px solid ${THEME.borderCyan}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: FONT_MONO,
+                  fontSize: 21,
+                  fontWeight: 700,
+                  color: THEME.cyan,
+                }}
+              >
+                {initials}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'baseline',
+                  gap: 10,
+                  minWidth: 0,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 22,
+                    fontWeight: 700,
+                    color: THEME.textPrimary,
+                    letterSpacing: rtl ? '0' : '-0.015em',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {truncateText(username, 26)}
+                </span>
+                {fullName ? (
+                  <span style={{ fontSize: 13, color: THEME.textSecondary, whiteSpace: 'nowrap' }}>
+                    {truncateText(fullName, 24)}
+                  </span>
+                ) : null}
+              </div>
+
+              {displayEmail ? (
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 12,
+                    color: THEME.textMuted,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {truncateText(displayEmail, 42)}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Role + Admin Status */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              gap: 6,
               flexShrink: 0,
             }}
           >
-            <span
-              style={{
-                fontFamily: FONT_MONO,
-                fontSize: 24,
-                fontWeight: 700,
-                color: accent,
-                letterSpacing: '0.04em',
-              }}
-            >
-              {initials}
-            </span>
+            <StatusPill
+              label={isAdmin ? (labels.admin ?? 'Panel Admin') : (labels.member ?? 'Standard User')}
+              color={THEME.cyan}
+              softBg={THEME.cyanSoft}
+              border={THEME.borderCyan}
+              rtl={rtl}
+            />
+            {roleName ? (
+              <span style={{ fontSize: 11.5, color: THEME.textSecondary, whiteSpace: 'nowrap' }}>
+                {truncateText(roleName, 26)}
+              </span>
+            ) : null}
           </div>
+        </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {/* Security & OAuth Status Row */}
+        <div
+          style={{
+            height: 86,
+            display: 'flex',
+            flexDirection: 'row',
+            gap: 12,
+          }}
+        >
+          {/* 2FA Status */}
+          <div
+            style={{
+              flex: 1,
+              backgroundColor: THEME.surface,
+              border: `1px solid ${THEME.border}`,
+              borderRadius: 10,
+              paddingLeft: 16,
+              paddingRight: 16,
+              paddingTop: 12,
+              paddingBottom: 12,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
             <div
               style={{
                 display: 'flex',
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 10,
+                justifyContent: 'space-between',
+                gap: 8,
               }}
             >
               <span
                 style={{
-                  fontSize: 24,
-                  fontWeight: 700,
-                  color: THEME.textPrimary,
-                  letterSpacing: '-0.015em',
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: THEME.textSecondary,
+                  whiteSpace: 'nowrap',
                 }}
               >
-                {truncateText(username, 28)}
+                {truncateText(labels.twoFactor ?? 'Two-factor auth', 26)}
               </span>
-              {fullName ? (
-                <span style={{ fontSize: 13, color: THEME.textSecondary }}>
-                  {truncateText(fullName, 26)}
+              <StatusPill
+                label={twoFactorEnabled ? (labels.enabled ?? 'Enabled') : (labels.disabled ?? 'Disabled')}
+                color={twoFactorEnabled ? THEME.emerald : THEME.amber}
+                softBg={twoFactorEnabled ? THEME.emeraldSoft : THEME.amberSoft}
+                border={
+                  twoFactorEnabled
+                    ? 'rgba(34, 197, 94, 0.32)'
+                    : 'rgba(245, 158, 11, 0.32)'
+                }
+                rtl={rtl}
+              />
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              {twoFactorMethods.length > 0 ? (
+                twoFactorMethods.slice(0, 3).map((m, idx) => (
+                  <MetaTag key={idx} text={m.toUpperCase()} mono />
+                ))
+              ) : (
+                <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: THEME.textMuted }}>
+                  {twoFactorEnabled ? 'TOTP' : 'No active factors'}
                 </span>
-              ) : null}
+              )}
+            </div>
+          </div>
+
+          {/* Panel OAuth Link Status */}
+          <div
+            style={{
+              flex: 1,
+              backgroundColor: THEME.surface,
+              border: `1px solid ${THEME.border}`,
+              borderRadius: 10,
+              paddingLeft: 16,
+              paddingRight: 16,
+              paddingTop: 12,
+              paddingBottom: 12,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  color: THEME.textSecondary,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {truncateText(labels.oauthLink ?? 'Panel OAuth link', 26)}
+              </span>
+              <StatusPill
+                label={oauthLinked ? (labels.linked ?? 'Linked') : (labels.notLinked ?? 'Not linked')}
+                color={oauthLinked ? THEME.cyan : THEME.slate}
+                softBg={oauthLinked ? THEME.cyanSoft : THEME.slateSoft}
+                border={oauthLinked ? THEME.borderCyan : 'rgba(113, 122, 132, 0.32)'}
+                rtl={rtl}
+              />
             </div>
 
             <span
               style={{
                 fontFamily: FONT_MONO,
-                fontSize: 12.5,
-                color: THEME.textMuted,
+                fontSize: 11.5,
+                color: oauthLinked ? THEME.textPrimary : THEME.textMuted,
+                whiteSpace: 'nowrap',
               }}
             >
-              {truncateText(displayEmail, 42)}
+              {truncateText(
+                oauthProviderName ?? (oauthLinked ? 'Discord OAuth2' : 'API key auth'),
+                38,
+              )}
             </span>
           </div>
         </div>
 
-        {/* Role + Panel Admin Pills */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'flex-end',
-            gap: 7,
-            flexShrink: 0,
-          }}
-        >
-          <StatusPill
-            label={isAdmin ? (labels.admin ?? 'PANEL ADMIN') : (labels.member ?? 'STANDARD USER')}
-            color={isAdmin ? THEME.sky : THEME.cyan}
-            softBg={isAdmin ? THEME.skySoft : THEME.cyanSoft}
-            border={isAdmin ? 'rgba(56, 189, 248, 0.4)' : THEME.borderCyan}
-            rtl={rtl}
-          />
-          {roleName ? <MetaTag text={truncateText(roleName, 24)} /> : null}
-        </div>
-      </div>
-
-      {/* Security & OAuth Status Row */}
-      <div
-        style={{
-          height: 88,
-          display: 'flex',
-          flexDirection: 'row',
-          gap: 12,
-          marginBottom: 14,
-        }}
-      >
-        {/* 2FA Status Card */}
+        {/* Bottom Row: Permission Counters + Panel Host & Locale */}
         <div
           style={{
             flex: 1,
-            backgroundColor: THEME.surface,
-            border: `1px solid ${THEME.border}`,
-            borderRadius: 12,
-            paddingLeft: 16,
-            paddingRight: 16,
-            paddingTop: 12,
-            paddingBottom: 12,
             display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
+            flexDirection: 'row',
+            gap: 12,
           }}
         >
+          {/* Granted Permission Counts — clean hairline columns without box-in-box */}
           <div
             style={{
+              width: 468,
+              backgroundColor: THEME.surface,
+              border: `1px solid ${THEME.border}`,
+              borderRadius: 10,
+              paddingLeft: 16,
+              paddingRight: 16,
+              paddingTop: 12,
+              paddingBottom: 14,
               display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
+              flexDirection: 'column',
               justifyContent: 'space-between',
             }}
           >
             <span
               style={{
-                fontSize: 11,
-                fontWeight: 700,
+                fontSize: 11.5,
+                fontWeight: 600,
                 color: THEME.textSecondary,
-                letterSpacing: '0.06em',
+                whiteSpace: 'nowrap',
               }}
             >
-              {labels.twoFactor ?? 'TWO-FACTOR AUTH'}
+              {truncateText(labels.permissions ?? 'Granted permissions', 36)}
             </span>
-            <StatusPill
-              label={twoFactorEnabled ? (labels.enabled ?? 'ENABLED') : (labels.disabled ?? 'DISABLED')}
-              color={twoFactorEnabled ? THEME.emerald : THEME.amber}
-              softBg={twoFactorEnabled ? THEME.emeraldSoft : THEME.amberSoft}
-              border={
-                twoFactorEnabled
-                  ? 'rgba(16, 185, 129, 0.35)'
-                  : 'rgba(245, 158, 11, 0.35)'
-              }
-              rtl={rtl}
-            />
+
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingTop: 6,
+              }}
+            >
+              {permColumns.map((item, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                  }}
+                >
+                  {idx > 0 ? (
+                    <div
+                      style={{
+                        width: 1,
+                        height: 46,
+                        backgroundColor: THEME.borderSubtle,
+                        marginLeft: 4,
+                        marginRight: 16,
+                      }}
+                    />
+                  ) : null}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 500,
+                        color: THEME.textMuted,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {item.label}
+                    </span>
+                    <span
+                      dir="ltr"
+                      style={{
+                        direction: 'ltr',
+                        fontFamily: FONT_MONO,
+                        fontSize: 25,
+                        fontWeight: 700,
+                        color: item.count > 0 ? THEME.textPrimary : THEME.textMuted,
+                        lineHeight: 1.05,
+                      }}
+                    >
+                      {item.count}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
+          {/* Linked Panel Host & Preferred Locale */}
           <div
             style={{
+              flex: 1,
+              backgroundColor: THEME.surface,
+              border: `1px solid ${THEME.border}`,
+              borderRadius: 10,
+              paddingLeft: 16,
+              paddingRight: 16,
+              paddingTop: 12,
+              paddingBottom: 12,
               display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            {twoFactorMethods.length > 0 ? (
-              twoFactorMethods.slice(0, 3).map((m, idx) => (
-                <MetaTag key={idx} text={m.toUpperCase()} mono accent={THEME.emerald} />
-              ))
-            ) : (
-              <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: THEME.textMuted }}>
-                {twoFactorEnabled ? 'TOTP' : 'NO ACTIVE FACTORS'}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Panel OAuth Link Status Card */}
-        <div
-          style={{
-            flex: 1,
-            backgroundColor: THEME.surface,
-            border: `1px solid ${THEME.border}`,
-            borderRadius: 12,
-            paddingLeft: 16,
-            paddingRight: 16,
-            paddingTop: 12,
-            paddingBottom: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
+              flexDirection: 'column',
               justifyContent: 'space-between',
             }}
           >
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: THEME.textSecondary,
-                letterSpacing: '0.06em',
-              }}
-            >
-              {labels.oauthLink ?? 'PANEL OAUTH LINK'}
-            </span>
-            <StatusPill
-              label={oauthLinked ? (labels.linked ?? 'LINKED') : (labels.notLinked ?? 'NOT LINKED')}
-              color={oauthLinked ? THEME.cyan : THEME.slate}
-              softBg={oauthLinked ? THEME.cyanSoft : THEME.slateSoft}
-              border={oauthLinked ? THEME.borderCyan : 'rgba(100, 116, 139, 0.35)'}
-              rtl={rtl}
-            />
-          </div>
-
-          <span
-            style={{
-              fontFamily: FONT_MONO,
-              fontSize: 11.5,
-              color: oauthLinked ? THEME.textPrimary : THEME.textMuted,
-            }}
-          >
-            {oauthProviderName ?? (oauthLinked ? 'Discord OAuth2' : 'API Key Auth')}
-          </span>
-        </div>
-      </div>
-
-      {/* Bottom Row: Permission Counters + Panel Host & Preferred Language */}
-      <div
-        style={{
-          height: 128,
-          display: 'flex',
-          flexDirection: 'row',
-          gap: 12,
-        }}
-      >
-        {/* Granted Permission Counts */}
-        <div
-          style={{
-            width: 468,
-            backgroundColor: THEME.surface,
-            border: `1px solid ${THEME.border}`,
-            borderRadius: 12,
-            paddingLeft: 16,
-            paddingRight: 16,
-            paddingTop: 12,
-            paddingBottom: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              color: THEME.textSecondary,
-              letterSpacing: '0.06em',
-            }}
-          >
-            {labels.permissions ?? 'GRANTED PERMISSIONS'}
-          </span>
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              gap: 10,
-            }}
-          >
-            {[
-              {
-                label: labels.userPerms ?? 'USER',
-                count: permissionCounts.user,
-                color: THEME.cyan,
-              },
-              {
-                label: labels.serverPerms ?? 'SERVER',
-                count: permissionCounts.server,
-                color: THEME.emerald,
-              },
-              {
-                label: labels.adminPerms ?? 'ADMIN',
-                count: permissionCounts.admin,
-                color: THEME.sky,
-              },
-            ].map((item, idx) => (
-              <div
-                key={idx}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span
                 style={{
-                  flex: 1,
-                  backgroundColor: THEME.surfaceElevated,
-                  border: `1px solid ${THEME.borderSubtle}`,
-                  borderRadius: 9,
-                  paddingLeft: 12,
-                  paddingRight: 12,
-                  paddingTop: 9,
-                  paddingBottom: 9,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 3,
+                  fontSize: 10.5,
+                  fontWeight: 500,
+                  color: THEME.textMuted,
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    color: THEME.textMuted,
-                    letterSpacing: '0.06em',
-                  }}
-                >
-                  {item.label}
-                </span>
-                <span
-                  style={{
-                    fontFamily: FONT_MONO,
-                    fontSize: 22,
-                    fontWeight: 700,
-                    color: item.count > 0 ? item.color : THEME.textMuted,
-                  }}
-                >
-                  {item.count}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+                {truncateText(labels.panelHost ?? 'Panel host', 28)}
+              </span>
+              <span
+                dir="ltr"
+                style={{
+                  direction: 'ltr',
+                  fontFamily: FONT_MONO,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: THEME.cyan,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {truncateText(panelHost, 34)}
+              </span>
+            </div>
 
-        {/* Linked Panel Host & Preferred Language */}
-        <div
-          style={{
-            flex: 1,
-            backgroundColor: THEME.surface,
-            border: `1px solid ${THEME.border}`,
-            borderRadius: 12,
-            paddingLeft: 16,
-            paddingRight: 16,
-            paddingTop: 12,
-            paddingBottom: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span
+            <div
               style={{
-                fontSize: 10,
-                fontWeight: 700,
-                color: THEME.textMuted,
-                letterSpacing: '0.06em',
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingTop: 8,
+                borderTop: `1px solid ${THEME.borderSubtle}`,
               }}
             >
-              {labels.panelHost ?? 'LINKED PANEL HOST'}
-            </span>
-            <span
-              style={{
-                fontFamily: FONT_MONO,
-                fontSize: 13,
-                fontWeight: 700,
-                color: THEME.cyan,
-              }}
-            >
-              {truncateText(panelHost, 34)}
-            </span>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingTop: 8,
-              borderTop: `1px solid ${THEME.borderSubtle}`,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 700,
-                color: THEME.textMuted,
-                letterSpacing: '0.06em',
-              }}
-            >
-              {labels.language ?? 'PREFERRED LOCALE'}
-            </span>
-            <MetaTag text={language} mono accent={THEME.textPrimary} />
+              <span
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 500,
+                  color: THEME.textMuted,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {truncateText(labels.language ?? 'Locale', 22)}
+              </span>
+              <MetaTag text={language} mono accent={THEME.textPrimary} />
+            </div>
           </div>
         </div>
       </div>

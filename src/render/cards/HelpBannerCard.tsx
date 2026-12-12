@@ -1,4 +1,6 @@
 import type { CSSProperties } from 'react';
+import { StatusPill } from '../chrome.js';
+import { truncateText } from '../format.js';
 import { FONT_MONO, FONT_SANS, THEME } from '../theme.js';
 
 export const HELP_BANNER_WIDTH = 880;
@@ -17,23 +19,23 @@ export interface HelpBannerCardProps {
 export function HelpBannerCard({
   version,
   author,
-  headline = 'Welcome to Calagobot!',
-  subtitle = 'Your Calagopus server wingman',
-  statusLabel = 'ONLINE',
-  badgeText = '37 LANGUAGES • READY',
+  headline = 'Calagobot',
+  subtitle = 'Manage your Calagopus servers from Discord',
+  statusLabel = 'Online',
+  badgeText = '37 languages',
   rtl = false,
 }: HelpBannerCardProps) {
   const dirStyle: CSSProperties = rtl ? { direction: 'rtl' } : { direction: 'ltr' };
 
   return (
     <div
+      dir={rtl ? 'rtl' : 'ltr'}
       style={{
         width: HELP_BANNER_WIDTH,
         height: HELP_BANNER_HEIGHT,
         backgroundColor: THEME.canvas,
-        backgroundImage: `radial-gradient(440px 220px at 16% 50%, rgba(34, 211, 238, 0.14), transparent 72%), radial-gradient(360px 200px at 88% 20%, rgba(16, 185, 129, 0.10), transparent 70%)`,
-        borderRadius: 16,
         border: `1px solid ${THEME.border}`,
+        boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -43,12 +45,14 @@ export function HelpBannerCard({
         ...dirStyle,
       }}
     >
-      {/* Top accent bar */}
+      {/* Restrained single teal top accent line */}
       <div
         style={{
           width: '100%',
-          height: 4,
-          backgroundImage: `linear-gradient(90deg, ${THEME.cyan}, ${THEME.emerald}, ${THEME.sky})`,
+          height: 2,
+          backgroundColor: THEME.cyan,
+          opacity: 0.9,
+          flexShrink: 0,
         }}
       />
 
@@ -57,101 +61,102 @@ export function HelpBannerCard({
         style={{
           flex: 1,
           display: 'flex',
+          flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '24px 34px',
+          paddingLeft: 32,
+          paddingRight: 32,
           gap: 24,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-          {/* Emblem */}
+        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 22, minWidth: 0, flex: 1 }}>
+          {/* Clean Emblem */}
           <div
             style={{
-              width: 108,
-              height: 108,
-              borderRadius: 24,
+              width: 84,
+              height: 84,
+              borderRadius: 18,
               backgroundColor: THEME.surface,
               border: `1px solid ${THEME.border}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 0 32px rgba(34, 211, 238, 0.12)',
+              flexShrink: 0,
             }}
           >
             <svg
-              width="66"
-              height="66"
+              width="48"
+              height="48"
               viewBox="0 0 64 64"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
               <path
-                d="M32 6L54 18.5V45.5L32 58L10 45.5V18.5L32 6Z"
-                stroke="#22D3EE"
-                strokeWidth="2.8"
-                fill="rgba(34, 211, 238, 0.08)"
+                d="M32 7L53 19V45L32 57L11 45V19L32 7Z"
+                stroke={THEME.cyan}
+                strokeWidth="2.6"
+                fill={THEME.cyanSoft}
               />
               <path
                 d="M22 25L32 19L42 25V39L32 45L22 39V25Z"
-                stroke="#10B981"
-                strokeWidth="2.4"
+                stroke={THEME.textSecondary}
+                strokeWidth="2"
               />
-              <circle cx="32" cy="32" r="5" fill="#22D3EE" />
+              <circle cx="32" cy="32" r="4.5" fill={THEME.cyan} />
             </svg>
           </div>
 
-          {/* Brand & Meta */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div
+          {/* Brand & Concise Copy */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+            <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+              <span
                 style={{
-                  padding: '3px 10px',
-                  borderRadius: 999,
-                  backgroundColor: 'rgba(34, 211, 238, 0.14)',
-                  border: '1px solid rgba(34, 211, 238, 0.35)',
-                  color: THEME.cyan,
-                  fontSize: 13,
+                  fontSize: 30,
                   fontWeight: 700,
+                  letterSpacing: rtl ? '0' : '-0.02em',
+                  lineHeight: 1.15,
+                  color: THEME.textPrimary,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {truncateText(headline, 36)}
+              </span>
+              <span
+                dir="ltr"
+                style={{
+                  direction: 'ltr',
                   fontFamily: FONT_MONO,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: THEME.cyan,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 v{version}
-              </div>
-              <div
+              </span>
+            </div>
+
+            <span
+              style={{
+                fontSize: 15,
+                color: THEME.textSecondary,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {truncateText(subtitle, 60)}
+            </span>
+
+            {author ? (
+              <span
                 style={{
-                  padding: '3px 10px',
-                  borderRadius: 999,
-                  backgroundColor: THEME.surfaceElevated,
-                  border: `1px solid ${THEME.border}`,
-                  color: THEME.textSecondary,
                   fontSize: 12,
-                  fontWeight: 600,
+                  color: THEME.textMuted,
+                  whiteSpace: 'nowrap',
                 }}
               >
-                Made by {author}
-              </div>
-            </div>
-
-            <div
-              style={{
-                fontSize: 34,
-                fontWeight: 700,
-                letterSpacing: '-0.02em',
-                lineHeight: 1.1,
-                color: THEME.textPrimary,
-              }}
-            >
-              {headline}
-            </div>
-
-            <div
-              style={{
-                fontSize: 16,
-                color: THEME.textSecondary,
-              }}
-            >
-              {subtitle}
-            </div>
+                {truncateText(author, 32)}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -160,49 +165,29 @@ export function HelpBannerCard({
           style={{
             display: 'flex',
             flexDirection: 'column',
-            alignItems: rtl ? 'flex-start' : 'flex-end',
-            gap: 10,
+            alignItems: 'flex-end',
+            gap: 8,
+            flexShrink: 0,
           }}
         >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 14px',
-              borderRadius: 999,
-              backgroundColor: 'rgba(16, 185, 129, 0.14)',
-              border: '1px solid rgba(16, 185, 129, 0.35)',
-              color: THEME.emerald,
-              fontSize: 13,
-              fontWeight: 700,
-              fontFamily: FONT_MONO,
-            }}
-          >
-            <div
-              style={{
-                width: 8,
-                height: 8,
-                borderRadius: 999,
-                backgroundColor: THEME.emerald,
-              }}
-            />
-            <span>{statusLabel}</span>
-          </div>
+          <StatusPill
+            label={truncateText(statusLabel, 20)}
+            color={THEME.emerald}
+            softBg={THEME.emeraldSoft}
+            border="rgba(34, 197, 94, 0.32)"
+            rtl={rtl}
+          />
 
-          <div
+          <span
             style={{
-              padding: '5px 12px',
-              borderRadius: 8,
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              color: THEME.textMuted,
-              fontSize: 12,
               fontFamily: FONT_MONO,
+              fontSize: 11.5,
+              color: THEME.textMuted,
+              whiteSpace: 'nowrap',
             }}
           >
-            {badgeText}
-          </div>
+            {truncateText(badgeText, 28)}
+          </span>
         </div>
       </div>
     </div>

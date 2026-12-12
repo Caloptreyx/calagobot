@@ -77,9 +77,9 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
 
   if (trashBytes > 0) {
     segments.push({
-      label: labels.trash ?? 'TRASH',
+      label: labels.trash ?? 'Trash',
       value: trashBytes,
-      color: '#475569',
+      color: '#525A65',
     });
   }
 
@@ -105,33 +105,52 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
     rows.push(pair);
   }
 
+  const kpiItems = [
+    {
+      label: truncateText(labels.used ?? 'Used', 12),
+      value: formatBytes(usedBytes, 1),
+      color: accentColor,
+    },
+    {
+      label: truncateText(labels.limit ?? 'Limit', 12),
+      value: limitBytes > 0 ? formatBytes(limitBytes, 1) : (labels.unlimited ?? '∞'),
+      color: THEME.textPrimary,
+    },
+    {
+      label: truncateText(labels.trash ?? 'Trash', 12),
+      value: formatBytes(trashBytes, 1),
+      color: THEME.textSecondary,
+    },
+  ];
+
   return (
     <CardShell
       width={DISK_USAGE_WIDTH}
       height={DISK_USAGE_HEIGHT}
       accentColor={accentColor}
       rtl={rtl}
-      footerText={labels.footer ?? THEME.footerText}
+      footerText={labels.footer}
       footerMeta={timestamp}
     >
       {/* Header Row */}
       <div
         style={{
-          height: 64,
           display: 'flex',
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 16,
           marginBottom: 14,
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
           <div
             style={{
               display: 'flex',
               flexDirection: 'row',
               alignItems: 'center',
               gap: 10,
+              minWidth: 0,
             }}
           >
             <span
@@ -139,111 +158,115 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
                 fontSize: 21,
                 fontWeight: 700,
                 color: THEME.textPrimary,
-                letterSpacing: '-0.015em',
+                letterSpacing: rtl ? '0' : '-0.015em',
+                whiteSpace: 'nowrap',
               }}
             >
-              {truncateText(serverName, 30)}
+              {truncateText(serverName, 28)}
             </span>
-            {serverId ? <MetaTag text={serverId} mono /> : null}
+            {serverId ? (
+              <span
+                dir="ltr"
+                style={{
+                  direction: 'ltr',
+                  fontFamily: FONT_MONO,
+                  fontSize: 12,
+                  color: THEME.textMuted,
+                  flexShrink: 0,
+                }}
+              >
+                {serverId}
+              </span>
+            ) : null}
             <MetaTag text={truncateText(path, 22)} mono accent={THEME.cyan} />
           </div>
-          <span style={{ fontSize: 12, color: THEME.textSecondary }}>
-            {labels.title ?? 'STORAGE ALLOCATION & DIRECTORY BREAKDOWN'}
+          <span style={{ fontSize: 12, color: THEME.textSecondary, whiteSpace: 'nowrap' }}>
+            {truncateText(labels.title ?? 'Disk usage and largest paths', 56)}
           </span>
         </div>
 
-        {/* Summary KPI Pills */}
+        {/* Unified Summary Strip (replaces 3 separate boxes) */}
         <div
           style={{
+            backgroundColor: THEME.surface,
+            border: `1px solid ${THEME.border}`,
+            borderRadius: 8,
+            paddingLeft: 14,
+            paddingRight: 14,
+            paddingTop: 7,
+            paddingBottom: 7,
             display: 'flex',
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 10,
+            gap: 14,
+            flexShrink: 0,
           }}
         >
-          <div
-            style={{
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 8,
-              paddingLeft: 12,
-              paddingRight: 12,
-              paddingTop: 6,
-              paddingBottom: 6,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-end',
-            }}
-          >
-            <span style={{ fontSize: 9.5, fontWeight: 700, color: THEME.textMuted, letterSpacing: '0.07em' }}>
-              {labels.used ?? 'USED'}
-            </span>
-            <span style={{ fontFamily: FONT_MONO, fontSize: 14, fontWeight: 700, color: accentColor }}>
-              {formatBytes(usedBytes, 1)}
-            </span>
-          </div>
-
-          <div
-            style={{
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 8,
-              paddingLeft: 12,
-              paddingRight: 12,
-              paddingTop: 6,
-              paddingBottom: 6,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-end',
-            }}
-          >
-            <span style={{ fontSize: 9.5, fontWeight: 700, color: THEME.textMuted, letterSpacing: '0.07em' }}>
-              {labels.limit ?? 'LIMIT'}
-            </span>
-            <span style={{ fontFamily: FONT_MONO, fontSize: 14, fontWeight: 700, color: THEME.textPrimary }}>
-              {limitBytes > 0 ? formatBytes(limitBytes, 1) : (labels.unlimited ?? '∞')}
-            </span>
-          </div>
-
-          <div
-            style={{
-              backgroundColor: THEME.surface,
-              border: `1px solid ${THEME.border}`,
-              borderRadius: 8,
-              paddingLeft: 12,
-              paddingRight: 12,
-              paddingTop: 6,
-              paddingBottom: 6,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'flex-end',
-            }}
-          >
-            <span style={{ fontSize: 9.5, fontWeight: 700, color: THEME.textMuted, letterSpacing: '0.07em' }}>
-              {labels.trash ?? 'TRASH'}
-            </span>
-            <span style={{ fontFamily: FONT_MONO, fontSize: 14, fontWeight: 700, color: THEME.textSecondary }}>
-              {formatBytes(trashBytes, 1)}
-            </span>
-          </div>
+          {kpiItems.map((item, idx) => (
+            <div
+              key={idx}
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 14,
+              }}
+            >
+              {idx > 0 ? (
+                <div
+                  style={{
+                    width: 1,
+                    height: 26,
+                    backgroundColor: THEME.borderSubtle,
+                  }}
+                />
+              ) : null}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-end',
+                  gap: 1,
+                }}
+              >
+                <span style={{ fontSize: 10, fontWeight: 500, color: THEME.textMuted, whiteSpace: 'nowrap' }}>
+                  {item.label}
+                </span>
+                <span
+                  dir="ltr"
+                  style={{
+                    direction: 'ltr',
+                    fontFamily: FONT_MONO,
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    color: item.color,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {item.value}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* Stacked Breakdown Bar Panel */}
       <div
         style={{
-          height: 76,
+          height: 68,
           backgroundColor: THEME.surface,
           border: `1px solid ${THEME.border}`,
-          borderRadius: 12,
+          borderRadius: 10,
           paddingLeft: 16,
           paddingRight: 16,
-          paddingTop: 11,
-          paddingBottom: 11,
-          marginBottom: 14,
+          paddingTop: 10,
+          paddingBottom: 10,
+          marginBottom: 12,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
+          flexShrink: 0,
         }}
       >
         <div
@@ -252,19 +275,30 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 12,
           }}
         >
           <span
             style={{
-              fontSize: 11,
-              fontWeight: 700,
+              fontSize: 11.5,
+              fontWeight: 600,
               color: THEME.textSecondary,
-              letterSpacing: '0.06em',
+              whiteSpace: 'nowrap',
             }}
           >
-            {labels.breakdown ?? 'CAPACITY DISTRIBUTION'}
+            {truncateText(labels.breakdown ?? 'Capacity distribution', 36)}
           </span>
-          <span style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: accentColor }}>
+          <span
+            dir="ltr"
+            style={{
+              direction: 'ltr',
+              fontFamily: FONT_MONO,
+              fontSize: 12,
+              fontWeight: 600,
+              color: accentColor,
+              whiteSpace: 'nowrap',
+            }}
+          >
             {limitBytes > 0
               ? `${formatPercent(usedPct, 1)} (${formatBytes(usedBytes, 1)} / ${formatBytes(limitBytes, 1)})`
               : formatBytes(usedBytes, 1)}
@@ -274,8 +308,8 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
         <StackedBar
           segments={segments}
           total={baseTotal}
-          width={874}
-          height={18}
+          width={872}
+          height={15}
           clipId="disk-usage-stack"
         />
       </div>
@@ -295,13 +329,13 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
               flex: 1,
               backgroundColor: THEME.surface,
               border: `1px solid ${THEME.border}`,
-              borderRadius: 12,
+              borderRadius: 10,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <span style={{ fontSize: 14, color: THEME.textMuted }}>
+            <span style={{ fontSize: 13.5, color: THEME.textMuted }}>
               {labels.empty ?? 'Directory is empty.'}
             </span>
           </div>
@@ -310,7 +344,8 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
             <div
               key={rowIdx}
               style={{
-                height: 63,
+                flex: 1,
+                maxHeight: 68,
                 display: 'flex',
                 flexDirection: 'row',
                 gap: 12,
@@ -324,10 +359,9 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
                     key={`${entry.name}-${index}`}
                     style={{
                       width: 447,
-                      height: 63,
                       backgroundColor: THEME.surface,
                       border: `1px solid ${THEME.border}`,
-                      borderRadius: 10,
+                      borderRadius: 9,
                       paddingLeft: 12,
                       paddingRight: 12,
                       paddingTop: 9,
@@ -335,6 +369,7 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
+                      boxSizing: 'border-box',
                     }}
                   >
                     <div
@@ -351,15 +386,16 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
                           display: 'flex',
                           flexDirection: 'row',
                           alignItems: 'center',
-                          gap: 8,
+                          gap: 7,
                           minWidth: 0,
+                          overflow: 'hidden',
                         }}
                       >
                         <div
                           style={{
-                            width: 9,
-                            height: 9,
-                            borderRadius: 3,
+                            width: 8,
+                            height: 8,
+                            borderRadius: 2,
                             backgroundColor: color,
                             flexShrink: 0,
                           }}
@@ -368,29 +404,32 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
                           style={{
                             fontFamily: FONT_MONO,
                             fontSize: 9.5,
-                            fontWeight: 700,
+                            fontWeight: 600,
                             color: entry.isDirectory ? THEME.cyan : THEME.textMuted,
                             backgroundColor: THEME.surfaceElevated,
-                            border: `1px solid ${THEME.borderSubtle}`,
                             borderRadius: 4,
                             paddingLeft: 5,
                             paddingRight: 5,
                             paddingTop: 1,
                             paddingBottom: 1,
                             flexShrink: 0,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {entry.isDirectory ? (labels.dirTag ?? 'DIR') : (labels.fileTag ?? 'FILE')}
                         </span>
                         <span
+                          dir="ltr"
                           style={{
+                            direction: 'ltr',
                             fontFamily: FONT_MONO,
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: 600,
                             color: THEME.textPrimary,
+                            whiteSpace: 'nowrap',
                           }}
                         >
-                          {truncateText(entry.name, 26)}
+                          {truncateText(entry.name, 25)}
                         </span>
                       </div>
 
@@ -404,22 +443,28 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
                         }}
                       >
                         <span
+                          dir="ltr"
                           style={{
+                            direction: 'ltr',
                             fontFamily: FONT_MONO,
                             fontSize: 12,
-                            fontWeight: 700,
+                            fontWeight: 600,
                             color: THEME.textPrimary,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {formatBytes(entry.sizeBytes, 1)}
                         </span>
                         <span
+                          dir="ltr"
                           style={{
+                            direction: 'ltr',
                             fontFamily: FONT_MONO,
                             fontSize: 11,
                             color: THEME.textMuted,
                             width: 42,
-                            textAlign: rtl ? 'left' : 'right',
+                            textAlign: 'right',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {formatPercent(sharePct, 1)}
@@ -429,8 +474,8 @@ export function DiskUsageCard(props: DiskUsageCardProps) {
 
                     <ProgressBar
                       percent={sharePct}
-                      width={423}
-                      height={5}
+                      width={421}
+                      height={4}
                       color={color}
                     />
                   </div>

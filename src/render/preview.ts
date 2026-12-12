@@ -6,6 +6,7 @@ import {
   type AccountProfileCardProps,
   type ConsoleSnapshotCardProps,
   type DiskUsageCardProps,
+  type HelpBannerCardProps,
   type NodeMonitorCardProps,
   type ResourceHistoryCardProps,
   type ServerDashboardCardProps,
@@ -95,7 +96,6 @@ const sampleDashboardArabicRtl: ServerDashboardCardProps = {
     cpuTrend: 'اتجاه استهلاك المعالج',
     ramTrend: 'اتجاه استهلاك الذاكرة',
     peak: 'الذروة',
-    footer: 'Calagobot • صُنع بواسطة Caloptreyx',
   },
 };
 
@@ -121,7 +121,6 @@ const sampleDashboardHinglish: ServerDashboardCardProps = {
     cpuTrend: 'CPU KA GRAPH (MAST CHAL RAHA)',
     ramTrend: 'RAM KA GRAPH (STEADY HAI)',
     peak: 'MAX',
-    footer: 'Calagobot • Caloptreyx ne banaya',
   },
 };
 
@@ -129,16 +128,41 @@ const sampleHistory: ResourceHistoryCardProps = {
   serverName: 'eu-prod-paper-01',
   serverId: '8f3a91c2',
   timeframe: '6h',
-  timeframeLabel: '6H WINDOW',
+  timeframeLabel: '6h window',
   points: buildSampleHistoryPoints(),
   cpuLimit: 200,
   memoryLimitBytes: 8 * 1024 ** 3,
   timestamp: '2026-11-28 19:55 UTC',
 };
 
+const sampleHistoryArabicRtl: ResourceHistoryCardProps = {
+  ...sampleHistory,
+  serverName: 'خادم الألعاب الرئيسي — الرياض',
+  timeframeLabel: 'آخر 6 ساعات',
+  rtl: true,
+  labels: {
+    title: 'سجل استهلاك الموارد وحركة الشبكة',
+    cpuTitle: 'حمل المعالج (المتوسط مقابل الذروة)',
+    cpuAvg: 'المتوسط',
+    cpuMax: 'الذروة',
+    memoryTitle: 'استهلاك الذاكرة العشوائية',
+    memoryAvg: 'المتوسط',
+    memoryPeak: 'الأقصى',
+    networkTitle: 'حركة مرور الشبكة',
+    networkRx: 'استقبال',
+    networkTx: 'إرسال',
+    uptimeStrip: 'سجل الحالة',
+    running: 'يعمل',
+    starting: 'انتقال',
+    offline: 'متوقف',
+    onlineAvailability: 'متاح',
+    samples: 'عينة',
+  },
+};
+
 const sampleServerList: ServerListCardProps = {
-  title: 'PRODUCTION FLEET',
-  subtitle: 'CALAGOPUS LIVE CONTAINER TELEMETRY',
+  title: 'Production Fleet',
+  subtitle: 'Live container status and resource load',
   page: 1,
   totalPages: 3,
   totalServers: 16,
@@ -379,6 +403,36 @@ const sampleAccountProfile: AccountProfileCardProps = {
   timestamp: '2026-11-28 19:55 UTC',
 };
 
+const sampleHelpBanner: HelpBannerCardProps = {
+  version: '1.0.0',
+  author: 'Caloptreyx',
+};
+
+const sampleDashboardThaiLive: ServerDashboardCardProps = {
+  ...sampleDashboard,
+  timestamp: undefined,
+  serverName: 'เซิร์ฟเวอร์หลักกรุงเทพ-01',
+  stateLabel: 'กำลังทำงาน',
+  eggName: 'PaperMC 1.21.4',
+  nodeName: 'bkk-nvme-01',
+  locationName: 'กรุงเทพมหานคร',
+  labels: {
+    cpu: 'ซีพียู',
+    ram: 'หน่วยความจำ',
+    disk: 'พื้นที่เก็บข้อมูล',
+    uptime: 'เวลาทำงาน',
+    network: 'ทราฟฟิกเครือข่าย',
+    diskIo: 'การอ่านและเขียนดิสก์',
+    rx: 'รับข้อมูล',
+    tx: 'ส่งข้อมูล',
+    read: 'อ่าน',
+    write: 'เขียน',
+    cpuTrend: 'แนวโน้มการใช้ซีพียู',
+    ramTrend: 'แนวโน้มการใช้หน่วยความจำ',
+    peak: 'สูงสุด',
+  },
+};
+
 async function main() {
   await mkdir(OUTPUT_DIR, { recursive: true });
   await renderEngine.init();
@@ -393,6 +447,9 @@ async function main() {
     { name: '07-account-profile.png', render: () => renderEngine.renderAccountProfile(sampleAccountProfile) },
     { name: '08-server-dashboard-ar-rtl.png', render: () => renderEngine.renderServerDashboard(sampleDashboardArabicRtl, { lang: 'ar' }) },
     { name: '09-server-dashboard-hi-latn.png', render: () => renderEngine.renderServerDashboard(sampleDashboardHinglish, { lang: 'hi-Latn' }) },
+    { name: '10-help-banner.png', render: () => renderEngine.renderHelpBanner(sampleHelpBanner) },
+    { name: '11-resource-history-ar-rtl.png', render: () => renderEngine.renderResourceHistory(sampleHistoryArabicRtl, { lang: 'ar' }) },
+    { name: '12-server-dashboard-th.png', render: () => renderEngine.renderServerDashboard(sampleDashboardThaiLive, { lang: 'th' }) },
   ];
 
   console.log(`Loaded ${renderEngine.getRegisteredFonts().length} fonts into Takumi Renderer.`);

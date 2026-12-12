@@ -2,58 +2,58 @@ import { BRANDING } from '../config/branding.js';
 import type { ServerState } from '../calagopus/types.js';
 
 export const THEME = {
-  // Deep obsidian telemetry surfaces (Grafana × Linear/Vercel dark precision)
-  canvas: '#0B0F17',
-  surface: '#111827',
-  surfaceElevated: '#161F31',
-  surfaceInset: '#0D1320',
-  surfaceTerminal: '#070B12',
+  // Neutral dark telemetry surfaces
+  canvas: '#101214',
+  surface: '#171A1E',
+  surfaceElevated: '#1F2328',
+  surfaceInset: '#0C0E10',
+  surfaceTerminal: '#0B0D0F',
 
-  // Hairline instrumentation borders
-  border: '#23304A',
-  borderSubtle: '#1B253B',
-  borderHighlight: '#2E4062',
-  borderCyan: '#164E63',
+  // Minimal hairline borders
+  border: '#262B31',
+  borderSubtle: '#1D2126',
+  borderHighlight: '#333A42',
+  borderCyan: 'rgba(79, 179, 166, 0.32)',
 
-  // Brand & semantic accents
-  cyan: '#22D3EE',
-  cyanSoft: 'rgba(34, 211, 238, 0.14)',
-  cyanMuted: '#0891B2',
+  // Restrained teal primary accent + meaningful semantic states
+  cyan: '#4FB3A6',
+  cyanSoft: 'rgba(79, 179, 166, 0.14)',
+  cyanMuted: '#2F8D82',
 
-  emerald: '#10B981',
-  emeraldSoft: 'rgba(16, 185, 129, 0.14)',
+  emerald: '#22C55E',
+  emeraldSoft: 'rgba(34, 197, 94, 0.12)',
 
   amber: '#F59E0B',
-  amberSoft: 'rgba(245, 158, 11, 0.15)',
+  amberSoft: 'rgba(245, 158, 11, 0.13)',
 
   crimson: '#EF4444',
-  crimsonSoft: 'rgba(239, 68, 68, 0.16)',
+  crimsonSoft: 'rgba(239, 68, 68, 0.14)',
 
-  sky: '#38BDF8',
-  skySoft: 'rgba(56, 189, 248, 0.14)',
+  sky: '#60A5FA',
+  skySoft: 'rgba(96, 165, 250, 0.12)',
 
-  slate: '#64748B',
-  slateSoft: 'rgba(100, 116, 139, 0.18)',
+  slate: '#717A84',
+  slateSoft: 'rgba(113, 122, 132, 0.15)',
 
   // Typography
-  textPrimary: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
+  textPrimary: '#F3F5F7',
+  textSecondary: '#9EA7B0',
+  textMuted: '#6E7781',
 
   // Chart geometry
-  gridLine: '#1D2940',
-  trackBg: '#1C263B',
+  gridLine: '#20252B',
+  trackBg: '#22272E',
 
-  // Multi-segment palette (zero generic purple gradients)
+  // Distinct multi-segment palette for storage breakdown
   segmentPalette: [
-    '#22D3EE',
-    '#10B981',
-    '#38BDF8',
-    '#F59E0B',
-    '#FB7185',
-    '#14B8A6',
+    '#4FB3A6',
     '#60A5FA',
+    '#7CC9BE',
+    '#818CF8',
+    '#2F8D82',
+    '#93C5FD',
     '#94A3B8',
+    '#64748B',
   ] as const,
 
   footerText: BRANDING.footer,
@@ -80,30 +80,30 @@ export function getServerStateVisual(state: ServerState): StateVisual {
       return {
         color: THEME.emerald,
         softBg: THEME.emeraldSoft,
-        border: 'rgba(16, 185, 129, 0.35)',
-        defaultLabel: 'RUNNING',
+        border: 'rgba(34, 197, 94, 0.32)',
+        defaultLabel: 'Running',
       };
     case 'starting':
       return {
         color: THEME.amber,
         softBg: THEME.amberSoft,
-        border: 'rgba(245, 158, 11, 0.35)',
-        defaultLabel: 'STARTING',
+        border: 'rgba(245, 158, 11, 0.32)',
+        defaultLabel: 'Starting',
       };
     case 'stopping':
       return {
         color: THEME.amber,
         softBg: THEME.amberSoft,
-        border: 'rgba(245, 158, 11, 0.35)',
-        defaultLabel: 'STOPPING',
+        border: 'rgba(245, 158, 11, 0.32)',
+        defaultLabel: 'Stopping',
       };
     case 'offline':
     default:
       return {
         color: THEME.crimson,
         softBg: THEME.crimsonSoft,
-        border: 'rgba(239, 68, 68, 0.35)',
-        defaultLabel: 'OFFLINE',
+        border: 'rgba(239, 68, 68, 0.32)',
+        defaultLabel: 'Offline',
       };
   }
 }

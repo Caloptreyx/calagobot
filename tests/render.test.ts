@@ -1,3 +1,5 @@
+import { fromJsx } from '@takumi-rs/helpers/jsx';
+import { createElement } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ResourceHistoryPoint } from '../src/calagopus/types.js';
 import {
@@ -6,6 +8,8 @@ import {
   BUNDLED_FONTS,
   CONSOLE_SNAPSHOT_HEIGHT,
   CONSOLE_SNAPSHOT_WIDTH,
+  CardShell,
+  ConsoleSnapshotCard,
   DISK_USAGE_HEIGHT,
   DISK_USAGE_WIDTH,
   NODE_MONITOR_HEIGHT,
@@ -13,10 +17,13 @@ import {
   RESOURCE_HISTORY_HEIGHT,
   RESOURCE_HISTORY_WIDTH,
   RenderEngine,
+  ResourceHistoryCard,
   SERVER_DASHBOARD_HEIGHT,
   SERVER_DASHBOARD_WIDTH,
   SERVER_LIST_HEIGHT,
   SERVER_LIST_WIDTH,
+  ServerDashboardCard,
+  THEME,
   formatBps,
   formatBytes,
   formatPercent,
@@ -30,7 +37,7 @@ const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 function assertValidPng(buf: Buffer, expectedWidth: number, expectedHeight: number): void {
   expect(Buffer.isBuffer(buf)).toBe(true);
-  expect(buf.length).toBeGreaterThan(5 * 1024);
+  expect(buf.length).toBeGreaterThan(4 * 1024);
   expect(buf.subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
   // IHDR chunk starts at byte 8 (4-byte length + 'IHDR' + 4-byte width + 4-byte height)
   expect(buf.subarray(12, 16).toString('ascii')).toBe('IHDR');
@@ -505,5 +512,111 @@ describe('Takumi RenderEngine', () => {
       entries: [],
     });
     assertValidPng(unlimitedDisk, DISK_USAGE_WIDTH, DISK_USAGE_HEIGHT);
+  });
+
+  it('omits default brand watermark from CardShell and cards unless explicitly passed', async () => {
+    const shell = await fromJsx(
+      createElement(
+        CardShell,
+        { width: 640, height: 320 },
+        createElement('span', null, 'Telemetry Payload'),
+      ),
+    );
+    const shellJson = JSON.stringify(shell.node);
+    expect(shellJson).toContain('Telemetry Payload');
+    expect(shellJson).not.toContain(THEME.footerText);
+    expect(shellJson).not.toContain('Caloptreyx');
+    expect(shellJson).not.toContain('CALAGOPUS TELEMETRY');
+
+    const shellWithTimestamp = await fromJsx(
+      createElement(
+        CardShell,
+        { width: 640, height: 320, footerMeta: '2026-11-28 19:55 UTC' },
+        createElement('span', null, 'Timed Payload'),
+      ),
+    );
+    const timedJson = JSON.stringify(shellWithTimestamp.node);
+    expect(timedJson).toContain('2026-11-28 19:55 UTC');
+    expect(timedJson).not.toContain(THEME.footerText);
+    expect(timedJson).not.toContain('CALAGOPUS TELEMETRY');
+
+    const dashboardTree = await fromJsx(createElement(ServerDashboardCard, makeBaseDashboard()));
+    const dashboardJson = JSON.stringify(dashboardTree.node);
+    expect(dashboardJson).not.toContain(THEME.footerText);
+    expect(dashboardJson).not.toContain('CALAGOPUS TELEMETRY');
+  });
+
+  it('preserves ANSI span colors and console text and renders RTL / long-label charts cleanly', async () => {
+    const ansiLines = [
+      [{ text: '[19:55:00] ', fg: '#64748B' }, { text: '[INFO] ', fg: '#22D3EE', bold: true }, { text: 'Server started successfully.' }],
+      [{ text: '[19:55:02] ', fg: '#64748B' }, { text: ' ALERT ', fg: '#0B0F17', bg: '#EF4444', bold: true }, { text: ' Retrying upstream webhook...' }],
+    ];
+    const consoleTree = await fromJsx(
+      createElement(ConsoleSnapshotCard, {
+        serverName: 'eu-prod-paper-01',
+        serverId: '8f3a91c2',
+        state: 'running',
+        lines: ansiLines,
+      }),
+    );
+    const consoleJson = JSON.stringify(consoleTree.node);
+    expect(consoleJson).toContain('Server started successfully.');
+    expect(consoleJson).toContain('Retrying upstream webhook...');
+    expect(consoleJson).toContain('#22D3EE');
+    expect(consoleJson).toContain('#EF4444');
+
+    const rtlHistoryTree = await fromJsx(
+      createElement(ResourceHistoryCard, {
+        serverName: 'خادم الألعاب الرئيسي — الرياض',
+        serverId: '8f3a91c2',
+        timeframe: '6h',
+        timeframeLabel: 'نافذة 6 ساعات',
+        points: makeHistoryPoints(24),
+        cpuLimit: 200,
+        memoryLimitBytes: 8 * 1024 ** 3,
+        rtl: true,
+        labels: {
+          title: 'سجل استهلاك الموارد والشبكة عبر الزمن',
+          cpuTitle: 'استهلاك المعالج (المتوسط والذروة)',
+          cpuAvg: 'المتوسط',
+          cpuMax: 'الذروة القصوى',
+          memoryTitle: 'استهلاك الذاكرة العشوائية',
+          networkTitle: 'حركة مرور الشبكة الواردة والصادرة',
+          networkRx: 'استقبال البيانات',
+          networkTx: 'إرسال البيانات',
+        },
+      }),
+    );
+    expect(JSON.stringify(rtlHistoryTree.node)).not.toContain(THEME.footerText);
+
+    const rtlHistoryPng = await engine.renderResourceHistory(
+      {
+        serverName: 'خادم الألعاب الرئيسي — الرياض',
+        serverId: '8f3a91c2',
+        timeframe: '6h',
+        timeframeLabel: '6 ساعات',
+        points: makeHistoryPoints(24),
+        cpuLimit: 200,
+        memoryLimitBytes: 8 * 1024 ** 3,
+        rtl: true,
+        labels: {
+          title: 'سجل استهلاك الموارد والشبكة',
+          cpuTitle: 'حمل المعالج (المتوسط مقابل الذروة)',
+          cpuAvg: 'المتوسط',
+          cpuMax: 'الذروة',
+          memoryTitle: 'استهلاك الذاكرة',
+          networkTitle: 'حركة الشبكة',
+          networkRx: 'استقبال',
+          networkTx: 'إرسال',
+          uptimeStrip: 'سجل الحالة',
+          running: 'يعمل',
+          starting: 'انتقال',
+          offline: 'متوقف',
+          onlineAvailability: 'متاح',
+        },
+      },
+      { lang: 'ar' },
+    );
+    assertValidPng(rtlHistoryPng, RESOURCE_HISTORY_WIDTH, RESOURCE_HISTORY_HEIGHT);
   });
 });

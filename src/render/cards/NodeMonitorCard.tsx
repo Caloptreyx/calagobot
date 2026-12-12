@@ -1,4 +1,4 @@
-import { CardShell, MetaTag } from '../chrome.js';
+import { CardShell, StatusPill } from '../chrome.js';
 import { clampPercent, formatBytes, formatPercent, truncateText } from '../format.js';
 import { ProgressBar } from '../svg-charts.js';
 import { FONT_MONO, THEME } from '../theme.js';
@@ -77,42 +77,58 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
 
   const pageMeta =
     page !== undefined && totalPages !== undefined
-      ? `PAGE ${page}/${Math.max(1, totalPages)}`
+      ? `Page ${page}/${Math.max(1, totalPages)}`
       : undefined;
+
+  const topAccent =
+    totalNodes > 0 && onlineNodes < totalNodes
+      ? THEME.crimson
+      : maintenanceNodes > 0
+        ? THEME.amber
+        : THEME.cyan;
 
   return (
     <CardShell
       width={NODE_MONITOR_WIDTH}
       height={NODE_MONITOR_HEIGHT}
-      accentColor={maintenanceNodes > 0 ? THEME.amber : THEME.sky}
+      accentColor={topAccent}
       rtl={rtl}
-      footerText={labels.footer ?? THEME.footerText}
+      footerText={labels.footer}
       footerMeta={timestamp ?? pageMeta}
     >
       {/* Fleet Health Header */}
       <div
         style={{
-          height: 58,
           display: 'flex',
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 16,
           marginBottom: 14,
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: 1 }}>
           <span
             style={{
               fontSize: 22,
               fontWeight: 700,
               color: THEME.textPrimary,
-              letterSpacing: '-0.015em',
+              letterSpacing: rtl ? '0' : '-0.015em',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
             }}
           >
-            {title ?? labels.title ?? 'PANEL NODE FLEET'}
+            {truncateText(title ?? labels.title ?? 'Node status', 36)}
           </span>
-          <span style={{ fontSize: 12, color: THEME.textSecondary }}>
-            {subtitle ?? labels.subtitle ?? 'INFRASTRUCTURE CAPACITY & ALLOCATION TELEMETRY'}
+          <span
+            style={{
+              fontSize: 12,
+              color: THEME.textSecondary,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+            }}
+          >
+            {truncateText(subtitle ?? labels.subtitle ?? 'Capacity and server allocation', 58)}
           </span>
         </div>
 
@@ -122,74 +138,57 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 10,
+            flexShrink: 0,
           }}
         >
           {/* Online Nodes KPI */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 7,
-              paddingLeft: 12,
-              paddingRight: 12,
-              paddingTop: 6,
-              paddingBottom: 6,
-              borderRadius: 8,
-              backgroundColor: THEME.emeraldSoft,
-              border: '1px solid rgba(16, 185, 129, 0.35)',
-            }}
-          >
-            <div style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: THEME.emerald }} />
-            <span style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: THEME.emerald }}>
-              {onlineNodes}/{totalNodes} {labels.nodesOnline ?? 'ONLINE'}
-            </span>
-          </div>
+          <StatusPill
+            label={`${onlineNodes}/${totalNodes} ${truncateText(labels.nodesOnline ?? 'online', 12)}`}
+            color={onlineNodes === totalNodes && totalNodes > 0 ? THEME.emerald : THEME.amber}
+            softBg={onlineNodes === totalNodes && totalNodes > 0 ? THEME.emeraldSoft : THEME.amberSoft}
+            border={
+              onlineNodes === totalNodes && totalNodes > 0
+                ? 'rgba(34, 197, 94, 0.32)'
+                : 'rgba(245, 158, 11, 0.32)'
+            }
+            rtl={rtl}
+          />
 
           {/* Maintenance KPI */}
+          {maintenanceNodes > 0 ? (
+            <StatusPill
+              label={`${maintenanceNodes} ${truncateText(labels.maintenance ?? 'maint', 12)}`}
+              color={THEME.amber}
+              softBg={THEME.amberSoft}
+              border="rgba(245, 158, 11, 0.32)"
+              rtl={rtl}
+            />
+          ) : null}
+
+          {/* Total Servers */}
           <div
             style={{
               display: 'flex',
-              flexDirection: 'row',
               alignItems: 'center',
-              gap: 7,
-              paddingLeft: 12,
-              paddingRight: 12,
-              paddingTop: 6,
-              paddingBottom: 6,
-              borderRadius: 8,
-              backgroundColor: maintenanceNodes > 0 ? THEME.amberSoft : THEME.surface,
-              border: `1px solid ${maintenanceNodes > 0 ? 'rgba(245, 158, 11, 0.35)' : THEME.border}`,
+              paddingLeft: 11,
+              paddingRight: 11,
+              paddingTop: 4,
+              paddingBottom: 4,
+              borderRadius: 6,
+              backgroundColor: THEME.surface,
+              border: `1px solid ${THEME.border}`,
             }}
           >
             <span
               style={{
                 fontFamily: FONT_MONO,
-                fontSize: 12,
-                fontWeight: 700,
-                color: maintenanceNodes > 0 ? THEME.amber : THEME.textSecondary,
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: THEME.textSecondary,
+                whiteSpace: 'nowrap',
               }}
             >
-              {maintenanceNodes} {labels.maintenance ?? 'MAINT'}
-            </span>
-          </div>
-
-          {/* Total Servers KPI */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              paddingLeft: 12,
-              paddingRight: 12,
-              paddingTop: 6,
-              paddingBottom: 6,
-              borderRadius: 8,
-              backgroundColor: THEME.skySoft,
-              border: '1px solid rgba(56, 189, 248, 0.35)',
-            }}
-          >
-            <span style={{ fontFamily: FONT_MONO, fontSize: 12, fontWeight: 700, color: THEME.sky }}>
-              {totalServers} {labels.servers ?? 'SERVERS'}
+              {totalServers} {truncateText(labels.servers ?? 'servers', 12)}
             </span>
           </div>
         </div>
@@ -210,13 +209,13 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
               flex: 1,
               backgroundColor: THEME.surface,
               border: `1px solid ${THEME.border}`,
-              borderRadius: 12,
+              borderRadius: 10,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <span style={{ fontSize: 14, color: THEME.textMuted }}>
+            <span style={{ fontSize: 13.5, color: THEME.textMuted }}>
               {labels.empty ?? 'No nodes available.'}
             </span>
           </div>
@@ -225,7 +224,8 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
             <div
               key={rowIdx}
               style={{
-                height: 137,
+                flex: 1,
+                maxHeight: 152,
                 display: 'flex',
                 flexDirection: 'row',
                 gap: 12,
@@ -252,28 +252,39 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
                   : node.maintenance
                     ? THEME.amberSoft
                     : THEME.emeraldSoft;
-                const statusLabel = !isOnline
-                  ? (labels.offlineBadge ?? 'OFFLINE')
+                const statusBorder = !isOnline
+                  ? 'rgba(239, 68, 68, 0.32)'
                   : node.maintenance
-                    ? (labels.maintBadge ?? 'MAINT')
-                    : (labels.onlineBadge ?? 'HEALTHY');
+                    ? 'rgba(245, 158, 11, 0.32)'
+                    : 'rgba(34, 197, 94, 0.32)';
+                const statusLabel = !isOnline
+                  ? (labels.offlineBadge ?? 'Offline')
+                  : node.maintenance
+                    ? (labels.maintBadge ?? 'Maint')
+                    : (labels.onlineBadge ?? 'Healthy');
 
                 return (
                   <div
                     key={`${node.name}-${colIdx}`}
                     style={{
-                      width: 467,
-                      height: 137,
+                      flex: 1,
                       backgroundColor: THEME.surface,
-                      border: `1px solid ${node.maintenance ? 'rgba(245, 158, 11, 0.35)' : THEME.border}`,
-                      borderRadius: 12,
-                      paddingLeft: 14,
-                      paddingRight: 14,
+                      border: `1px solid ${
+                        !isOnline
+                          ? 'rgba(239, 68, 68, 0.28)'
+                          : node.maintenance
+                            ? 'rgba(245, 158, 11, 0.28)'
+                            : THEME.border
+                      }`,
+                      borderRadius: 10,
+                      paddingLeft: 15,
+                      paddingRight: 15,
                       paddingTop: 11,
                       paddingBottom: 11,
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
+                      minWidth: 0,
                     }}
                   >
                     {/* Node Header */}
@@ -290,57 +301,42 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
                         style={{
                           display: 'flex',
                           flexDirection: 'row',
-                          alignItems: 'center',
+                          alignItems: 'baseline',
                           gap: 8,
                           minWidth: 0,
+                          overflow: 'hidden',
                         }}
                       >
-                        <div
-                          style={{
-                            width: 9,
-                            height: 9,
-                            borderRadius: 999,
-                            backgroundColor: statusColor,
-                            flexShrink: 0,
-                          }}
-                        />
                         <span
                           style={{
                             fontSize: 15,
                             fontWeight: 700,
                             color: THEME.textPrimary,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {truncateText(node.name, 20)}
                         </span>
-                        <MetaTag text={truncateText(node.locationName, 14)} />
+                        {node.locationName ? (
+                          <span
+                            style={{
+                              fontSize: 11.5,
+                              color: THEME.textSecondary,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            · {truncateText(node.locationName, 16)}
+                          </span>
+                        ) : null}
                       </div>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          paddingLeft: 8,
-                          paddingRight: 8,
-                          paddingTop: 2,
-                          paddingBottom: 2,
-                          borderRadius: 999,
-                          backgroundColor: statusBg,
-                          border: `1px solid ${statusColor}`,
-                          flexShrink: 0,
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: 9.5,
-                            fontWeight: 700,
-                            color: statusColor,
-                            letterSpacing: '0.06em',
-                          }}
-                        >
-                          {statusLabel}
-                        </span>
-                      </div>
+                      <StatusPill
+                        label={truncateText(statusLabel, 12)}
+                        color={statusColor}
+                        softBg={statusBg}
+                        border={statusBorder}
+                        rtl={rtl}
+                      />
                     </div>
 
                     {/* FQDN + CPU / Server Count Row */}
@@ -350,13 +346,17 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: 8,
                       }}
                     >
                       <span
+                        dir="ltr"
                         style={{
+                          direction: 'ltr',
                           fontFamily: FONT_MONO,
                           fontSize: 11,
-                          color: THEME.cyan,
+                          color: THEME.textMuted,
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {truncateText(node.fqdn, 30)}
@@ -367,24 +367,46 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
                           flexDirection: 'row',
                           alignItems: 'center',
                           gap: 10,
+                          flexShrink: 0,
                         }}
                       >
                         {node.cpuPercent !== undefined ? (
-                          <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: THEME.textSecondary }}>
-                            {labels.cpu ?? 'CPU'} {formatPercent(node.cpuPercent, 0)}
+                          <span
+                            dir="ltr"
+                            style={{
+                              direction: 'ltr',
+                              fontFamily: FONT_MONO,
+                              fontSize: 11,
+                              color: THEME.textSecondary,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {truncateText(labels.cpu ?? 'CPU', 8)} {formatPercent(node.cpuPercent, 0)}
                             {node.cpuThreads ? ` (${node.cpuThreads}T)` : ''}
                           </span>
                         ) : null}
-                        <span style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 700, color: THEME.textPrimary }}>
-                          {node.serversOnline !== undefined
-                            ? `${node.serversOnline}/${node.serversTotal}`
-                            : `${node.serversTotal}`}{' '}
-                          {labels.servers ?? 'SRV'}
-                        </span>
+                        {node.serversTotal > 0 || node.serversOnline !== undefined ? (
+                          <span
+                            dir="ltr"
+                            style={{
+                              direction: 'ltr',
+                              fontFamily: FONT_MONO,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              color: THEME.textPrimary,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {node.serversOnline !== undefined
+                              ? `${node.serversOnline}/${node.serversTotal}`
+                              : `${node.serversTotal}`}{' '}
+                            {truncateText(labels.servers ?? 'srv', 8)}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
 
-                    {/* Memory Allocation Bar */}
+                    {/* Memory Bar — restrained teal when healthy, amber/red on threshold */}
                     <div
                       style={{
                         display: 'flex',
@@ -394,29 +416,40 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
                         gap: 8,
                       }}
                     >
-                      <span style={{ width: 42, fontSize: 10.5, fontWeight: 700, color: THEME.textMuted }}>
-                        {labels.memory ?? 'RAM'}
+                      <span
+                        style={{
+                          width: 44,
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          color: THEME.textSecondary,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {truncateText(labels.memory ?? 'RAM', 7)}
                       </span>
                       <ProgressBar
                         percent={memPct}
-                        width={220}
-                        height={7}
-                        healthyColor={THEME.emerald}
+                        width={216}
+                        height={6}
+                        healthyColor={THEME.cyan}
                       />
                       <span
+                        dir="ltr"
                         style={{
+                          direction: 'ltr',
                           width: 158,
                           fontFamily: FONT_MONO,
                           fontSize: 10.5,
                           color: THEME.textSecondary,
-                          textAlign: rtl ? 'left' : 'right',
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {formatBytes(node.memoryUsedBytes, 1)} / {formatBytes(node.memoryTotalBytes, 0)}
                       </span>
                     </div>
 
-                    {/* Disk Allocation Bar */}
+                    {/* Disk Bar — restrained teal when healthy, amber/red on threshold */}
                     <div
                       style={{
                         display: 'flex',
@@ -426,22 +459,33 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
                         gap: 8,
                       }}
                     >
-                      <span style={{ width: 42, fontSize: 10.5, fontWeight: 700, color: THEME.textMuted }}>
-                        {labels.disk ?? 'DISK'}
+                      <span
+                        style={{
+                          width: 44,
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          color: THEME.textSecondary,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {truncateText(labels.disk ?? 'Disk', 7)}
                       </span>
                       <ProgressBar
                         percent={diskPct}
-                        width={220}
-                        height={7}
-                        healthyColor={THEME.sky}
+                        width={216}
+                        height={6}
+                        healthyColor={THEME.cyan}
                       />
                       <span
+                        dir="ltr"
                         style={{
+                          direction: 'ltr',
                           width: 158,
                           fontFamily: FONT_MONO,
                           fontSize: 10.5,
                           color: THEME.textSecondary,
-                          textAlign: rtl ? 'left' : 'right',
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {formatBytes(node.diskUsedBytes, 1)} / {formatBytes(node.diskTotalBytes, 0)}
@@ -451,8 +495,7 @@ export function NodeMonitorCard(props: NodeMonitorCardProps) {
                 );
               })}
 
-              {/* Keep 2-column alignment when last row has 1 card */}
-              {row.length === 1 ? <div style={{ width: 467 }} /> : null}
+              {row.length === 1 ? <div style={{ flex: 1 }} /> : null}
             </div>
           ))
         )}

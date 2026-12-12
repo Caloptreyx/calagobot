@@ -83,25 +83,24 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
       height={CONSOLE_SNAPSHOT_HEIGHT}
       accentColor={stateVis.color}
       rtl={rtl}
-      footerText={labels.footer ?? THEME.footerText}
-      footerMeta={timestamp ?? `STDOUT • ${visibleLines.length} LINES`}
+      footerText={labels.footer}
     >
-      {/* Terminal Window Chrome */}
+      {/* Terminal Surface */}
       <div
         style={{
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: 12,
+          borderRadius: 10,
           border: `1px solid ${THEME.border}`,
           backgroundColor: THEME.surfaceTerminal,
           overflow: 'hidden',
         }}
       >
-        {/* Terminal Titlebar */}
+        {/* Clean Terminal Header (no decorative traffic lights) */}
         <div
           style={{
-            height: 46,
+            height: 44,
             paddingLeft: 16,
             paddingRight: 16,
             backgroundColor: THEME.surface,
@@ -110,30 +109,25 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 12,
             flexShrink: 0,
           }}
         >
-          {/* Traffic-light chrome + Server Title */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 14,
+              gap: 10,
+              minWidth: 0,
             }}
           >
-            <div style={{ display: 'flex', flexDirection: 'row', gap: 7 }}>
-              <div style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: '#EF4444', opacity: 0.85 }} />
-              <div style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: '#F59E0B', opacity: 0.85 }} />
-              <div style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: '#10B981', opacity: 0.85 }} />
-            </div>
-
-            <div
-              style={{
-                width: 1,
-                height: 18,
-                backgroundColor: THEME.border,
-              }}
+            <StatusPill
+              label={stateLabel ?? stateVis.defaultLabel}
+              color={stateVis.color}
+              softBg={stateVis.softBg}
+              border={stateVis.border}
+              rtl={rtl}
             />
 
             <span
@@ -142,6 +136,7 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
                 fontSize: 13,
                 fontWeight: 700,
                 color: THEME.textPrimary,
+                whiteSpace: 'nowrap',
               }}
             >
               {truncateText(serverName, 36)}
@@ -149,23 +144,18 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
 
             {serverId ? (
               <span
+                dir="ltr"
                 style={{
+                  direction: 'ltr',
                   fontFamily: FONT_MONO,
-                  fontSize: 11,
+                  fontSize: 11.5,
                   color: THEME.textMuted,
+                  whiteSpace: 'nowrap',
                 }}
               >
-                [{serverId}]
+                {serverId}
               </span>
             ) : null}
-
-            <StatusPill
-              label={stateLabel ?? stateVis.defaultLabel}
-              color={stateVis.color}
-              softBg={stateVis.softBg}
-              border={stateVis.border}
-              rtl={rtl}
-            />
           </div>
 
           {/* Right Meta: Timestamp + Lines Shown */}
@@ -175,37 +165,42 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
               flexDirection: 'row',
               alignItems: 'center',
               gap: 12,
+              flexShrink: 0,
             }}
           >
             {timestamp ? (
-              <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: THEME.textSecondary }}>
+              <span
+                dir="ltr"
+                style={{
+                  direction: 'ltr',
+                  fontFamily: FONT_MONO,
+                  fontSize: 11,
+                  color: THEME.textMuted,
+                  whiteSpace: 'nowrap',
+                }}
+              >
                 {timestamp}
               </span>
             ) : null}
-            <div
+            <span
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                paddingLeft: 8,
-                paddingRight: 8,
-                paddingTop: 3,
-                paddingBottom: 3,
-                borderRadius: 5,
-                backgroundColor: THEME.surfaceElevated,
-                border: `1px solid ${THEME.border}`,
+                fontFamily: FONT_MONO,
+                fontSize: 11,
+                fontWeight: 600,
+                color: THEME.textSecondary,
+                whiteSpace: 'nowrap',
               }}
             >
-              <span style={{ fontFamily: FONT_MONO, fontSize: 10, color: THEME.cyan }}>
-                {visibleLines.length} {labels.linesShown ?? 'LINES'}
-              </span>
-            </div>
+              {visibleLines.length} {labels.linesShown ?? 'lines'}
+            </span>
           </div>
         </div>
 
-        {/* Terminal Log Viewport (always LTR for console stdout readability) */}
+        {/* Terminal Log Viewport (always LTR, preserves ANSI colors & text verbatim) */}
         <div
           dir="ltr"
           style={{
+            direction: 'ltr',
             flex: 1,
             backgroundColor: THEME.surfaceTerminal,
             paddingLeft: 14,
@@ -214,7 +209,7 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
             paddingBottom: 12,
             display: 'flex',
             flexDirection: 'column',
-            gap: 1,
+            gap: 2,
             overflow: 'hidden',
           }}
         >
@@ -228,7 +223,7 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
               }}
             >
               <span style={{ fontFamily: FONT_MONO, fontSize: 13, color: THEME.textMuted }}>
-                {labels.empty ?? '$ Waiting for console output…'}
+                {labels.empty ?? 'No console output yet.'}
               </span>
             </div>
           ) : (
@@ -250,10 +245,10 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
                   {/* Line number gutter */}
                   <span
                     style={{
-                      width: 34,
+                      width: 36,
                       fontFamily: FONT_MONO,
                       fontSize: 11,
-                      color: '#334155',
+                      color: '#4B5563',
                       textAlign: 'right',
                       paddingRight: 12,
                       flexShrink: 0,
@@ -273,7 +268,7 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
                     }}
                   >
                     {clipped.length === 0 ? (
-                      <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: '#E2E8F0' }}>
+                      <span style={{ fontFamily: FONT_MONO, fontSize: 12.5, color: '#E5E7EB' }}>
                         {' '}
                       </span>
                     ) : (
@@ -284,14 +279,14 @@ export function ConsoleSnapshotCard(props: ConsoleSnapshotCardProps) {
                             fontFamily: FONT_MONO,
                             fontSize: 12.5,
                             lineHeight: 1.35,
-                            color: span.fg ?? '#E2E8F0',
+                            color: span.fg ?? '#E5E7EB',
                             backgroundColor: span.bg,
                             fontWeight: span.bold ? 700 : 400,
                             opacity: span.dim ? 0.55 : 1,
                             whiteSpace: 'pre',
                             borderRadius: span.bg ? 2 : 0,
-                            paddingLeft: span.bg ? 2 : 0,
-                            paddingRight: span.bg ? 2 : 0,
+                            paddingLeft: span.bg ? 3 : 0,
+                            paddingRight: span.bg ? 3 : 0,
                           }}
                         >
                           {span.text}
