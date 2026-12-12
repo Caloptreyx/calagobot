@@ -19,11 +19,8 @@ import type { BotContext } from './context.js';
 import type { CommandModule } from './types.js';
 import { decodeCustomId } from './ui/custom-id.js';
 import {
-  addCardFooter,
   buildV2Payload,
   createCardContainer,
-  SeparatorSpacingSize,
-  UI_ICONS,
 } from './ui/v2.js';
 
 const GITHUB_REPO_URL = 'https://github.com/Caloptreyx/calagobot';
@@ -83,15 +80,11 @@ export async function sendGuildWelcome(guild: Guild, ctx: BotContext): Promise<v
   const container = createCardContainer(BRANDING.colors.primary)
     .addTextDisplayComponents((t) =>
       t.setContent(
-        `## ${UI_ICONS.console} ${tr('help.guildWelcomeTitle', { name: BRANDING.name })}\n` +
-          tr('help.guildWelcomeDesc'),
-      ),
-    )
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
-    .addTextDisplayComponents((t) =>
-      t.setContent(
         [
-          `${UI_ICONS.settings} **${tr('help.guildWelcomeSetup')}**`,
+          `## ${tr('help.guildWelcomeTitle', { name: BRANDING.name })}`,
+          tr('help.guildWelcomeDesc'),
+          '',
+          `**${tr('help.guildWelcomeSetup')}**`,
           `${tr('help.guildWelcomeStep1')}${defaultPanel ? ` (\`${defaultPanel}\`)` : ''}`,
           tr('help.guildWelcomeStep2'),
           tr('help.guildWelcomeStep3'),
@@ -99,28 +92,22 @@ export async function sendGuildWelcome(guild: Guild, ctx: BotContext): Promise<v
         ].join('\n'),
       ),
     )
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
           .setLabel(tr('help.btnGitHub'))
-          .setEmoji(UI_ICONS.oauth)
           .setURL(GITHUB_REPO_URL),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
           .setLabel(tr('help.btnTerms'))
-          .setEmoji(UI_ICONS.file)
           .setURL(`${ctx.env.PUBLIC_BASE_URL}/tos`),
         new ButtonBuilder()
           .setStyle(ButtonStyle.Link)
           .setLabel(tr('help.btnPrivacy'))
-          .setEmoji(UI_ICONS.lock)
           .setURL(`${ctx.env.PUBLIC_BASE_URL}/privacy`),
       ),
     );
-
-  addCardFooter(container, tr, '/help • /config view • /about');
 
   const payload = buildV2Payload([container], { ephemeral: false });
   await channel.send(payload as Parameters<GuildTextBasedChannel['send']>[0]);

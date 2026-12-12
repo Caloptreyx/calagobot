@@ -1,5 +1,7 @@
 /**
- * Centralized Discord UI icons for Calagobot Components V2 buttons, selects, and headings.
+ * Centralized Discord UI icons for Calagobot Components V2 controls and status cues.
+ * Prefer label-only buttons and clean headings by default; retain icons only where they
+ * disambiguate state, power signals, destructive actions, or file/folder types.
  * Swap any value here for a custom Discord Application Emoji (e.g. '<:calagobot:123456>') if desired.
  */
 export const UI_ICONS = {

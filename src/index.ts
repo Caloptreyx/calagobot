@@ -121,9 +121,9 @@ async function main(): Promise<void> {
       const guild = entry.guildId ? await db.repos.guilds.get(entry.guildId) : null;
       const tr = getTranslator((guild?.defaultLocale ?? env.DEFAULT_LOCALE) as 'en');
       const card = buildNoticeCard({
-        title: `Audit • ${entry.action}`,
+        title: entry.action,
         body:
-          `**User:** <@${entry.discordUserId}> • **Status:** \`${entry.status}\`` +
+          `**User:** <@${entry.discordUserId}> · **Status:** \`${entry.status}\`` +
           (entry.serverUuid ? `\n**Server:** \`${entry.serverUuid}\`` : ''),
         accentColor:
           entry.status === 'success'
@@ -286,7 +286,7 @@ async function main(): Promise<void> {
           requestedPreset === 'admin' &&
           (!event.account.isAdmin || event.account.adminPermissions.length === 0);
         const scopeCheckNote = adminDowngraded
-          ? `\n\n⚠️ **Scope Check:** You selected the \`admin\` preset, but your Calagopus account is not a Panel Admin—admin scopes were omitted. Connected with \`${event.account.userPermissions.length}\` user & \`${event.account.serverPermissions.length}\` server scopes.`
+          ? `\n\n**Scope note:** The \`admin\` preset was selected, so admin scopes were omitted because this account is not a Panel Admin. Connected with \`${event.account.userPermissions.length}\` user and \`${event.account.serverPermissions.length}\` server scopes.`
           : '';
 
         const card = buildNoticeCard({

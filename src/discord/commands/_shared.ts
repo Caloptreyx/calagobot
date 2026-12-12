@@ -25,14 +25,11 @@ import {
 } from '../context.js';
 import { encodeCustomId } from '../ui/custom-id.js';
 import {
-  addCardFooter,
   buildErrorCard,
   buildNoticeCard,
   buildV2Payload,
   createCardContainer,
-  SeparatorSpacingSize,
   truncateTextDisplay,
-  UI_ICONS,
   type V2MessagePayload,
 } from '../ui/v2.js';
 
@@ -274,45 +271,40 @@ export function buildActivityCardPayload(opts: {
 
   const body =
     page.data.length === 0
-      ? `> *${emptyText}*`
+      ? emptyText
       : page.data
           .map((a, idx) => {
             const source = a.is_api ? '`API`' : '`Web`';
-            const actorPart = a.user?.username ? ` · by **${a.user.username}**` : '';
+            const actorPart = a.user?.username ? ` · **${a.user.username}**` : '';
             const impPart = a.impersonator?.username
-              ? ` *(imp: ${a.impersonator.username})*`
+              ? ` (as ${a.impersonator.username})`
               : '';
-            return `${idx + 1}. ${code(a.event)} · ${source}${actorPart}${impPart} — ${discordTimestamp(a.created)}`;
+            return `${idx + 1}. ${code(a.event)} · ${source}${actorPart}${impPart} · ${discordTimestamp(a.created)}`;
           })
           .join('\n');
 
   const container = createCardContainer(accentColor)
     .addTextDisplayComponents((t) =>
       t.setContent(
-        `## ${UI_ICONS.stats} ${title}\n` +
-          `-# ${subtitle} · ${tr('common.pageOf', { page: String(currentPage), total: String(totalPages) })}`,
+        `## ${title}\n` +
+          `-# ${subtitle} · ${tr('common.pageOf', { page: String(currentPage), total: String(totalPages) })}\n\n` +
+          truncateTextDisplay(body, 3000),
       ),
     )
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
-    .addTextDisplayComponents((t) => t.setContent(truncateTextDisplay(body, 3000)))
-    .addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId(encodeCustomId(namespace, pageAction, 'p', targetArg, currentPage - 1))
           .setLabel(tr('common.previous'))
-          .setEmoji(UI_ICONS.prev)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(currentPage <= 1),
         new ButtonBuilder()
           .setCustomId(encodeCustomId(namespace, pageAction, 'r', targetArg, currentPage))
           .setLabel(tr('common.refresh'))
-          .setEmoji(UI_ICONS.refresh)
           .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder()
           .setCustomId(encodeCustomId(namespace, pageAction, 'n', targetArg, currentPage + 1))
           .setLabel(tr('common.next'))
-          .setEmoji(UI_ICONS.next)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(currentPage >= totalPages),
       ),
@@ -335,7 +327,6 @@ export function buildActivityCardPayload(opts: {
                     100,
                   ),
                 )
-                .setEmoji(UI_ICONS.stats)
                 .setValue(String(idx)),
             ),
           ),
@@ -343,7 +334,6 @@ export function buildActivityCardPayload(opts: {
     );
   }
 
-  addCardFooter(container, tr);
   return buildV2Payload([container], { ephemeral: true });
 }
 
@@ -354,7 +344,7 @@ export function buildActivityDetailCard(
 ): V2MessagePayload {
   const jsonText = JSON.stringify(item.data ?? {}, null, 2);
   return buildNoticeCard({
-    title: `${UI_ICONS.stats} Activity Details`,
+    title: 'Activity Details',
     body: [
       `**Event:** ${code(item.event)}`,
       `**Source:** ${item.is_api ? '`API`' : '`Web`'}${item.user?.username ? ` · **User:** ${code(item.user.username)}` : ''}`,

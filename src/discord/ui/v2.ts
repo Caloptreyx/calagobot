@@ -87,15 +87,16 @@ export function createCardContainer(accentColor: number = BRANDING.colors.primar
 
 export function addCardFooter(
   container: ContainerBuilder,
-  tr: Translator,
+  _tr: Translator,
   extra?: string,
 ): ContainerBuilder {
-  const footerText = extra ? `${tr('brand.footer')} • ${extra}` : tr('brand.footer');
+  const meta = extra?.trim();
+  if (!meta) return container;
   return container
     .addSeparatorComponents((sep) =>
-      sep.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+      sep.setDivider(false).setSpacing(SeparatorSpacingSize.Small),
     )
-    .addTextDisplayComponents((t) => t.setContent(`-# ${footerText}`));
+    .addTextDisplayComponents((t) => t.setContent(`-# ${meta}`));
 }
 
 export interface NoticeCardOptions {
@@ -173,7 +174,7 @@ export function buildErrorCard(
   ephemeral = true,
 ): V2MessagePayload {
   return buildNoticeCard({
-    title: title.startsWith(UI_ICONS.error) ? title : `${UI_ICONS.error} ${title}`,
+    title,
     body: message,
     accentColor: BRANDING.colors.danger,
     tr,
@@ -188,7 +189,7 @@ export function buildSuccessCard(
   options: { ephemeral?: boolean; buttons?: ButtonBuilder[]; footerExtra?: string } = {},
 ): V2MessagePayload {
   return buildNoticeCard({
-    title: title.startsWith(UI_ICONS.success) ? title : `${UI_ICONS.success} ${title}`,
+    title,
     body: message,
     accentColor: BRANDING.colors.success,
     tr,
@@ -227,7 +228,6 @@ export function buildAccessDeniedCard(
           new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
             .setLabel(tr('auth.loginButton'))
-            .setEmoji(UI_ICONS.login)
             .setURL(links.loginUrl),
         );
       }
@@ -241,7 +241,6 @@ export function buildAccessDeniedCard(
           new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
             .setLabel(tr('auth.oauthLinkButton'))
-            .setEmoji(UI_ICONS.oauth)
             .setURL(links.oauthRedirectUrl),
         );
       }
@@ -255,7 +254,6 @@ export function buildAccessDeniedCard(
           new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
             .setLabel(tr('auth.oauthLinkButton'))
-            .setEmoji(UI_ICONS.oauth)
             .setURL(links.oauthRedirectUrl),
         );
       }
@@ -278,7 +276,6 @@ export function buildAccessDeniedCard(
           new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
             .setLabel(tr('auth.upgradeScopesButton'))
-            .setEmoji(UI_ICONS.upgrade)
             .setURL(links.upgradeUrl),
         );
       }

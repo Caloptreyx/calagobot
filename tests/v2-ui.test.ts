@@ -28,6 +28,11 @@ import {
   buildV2Payload,
   inspectV2Metrics,
 } from '../src/discord/ui/v2.js';
+import {
+  TokenStore,
+  buildActivityCardPayload,
+  buildActivityDetailCard,
+} from '../src/discord/commands/_shared.js';
 import { aboutCommand } from '../src/discord/commands/about.js';
 import { accountCommand } from '../src/discord/commands/account.js';
 import { helpCommand } from '../src/discord/commands/help.js';
@@ -52,10 +57,33 @@ describe('CustomId codec', () => {
   });
 });
 
+function collectTextDisplays(components: readonly unknown[]): string[] {
+  const texts: string[] = [];
+  const visit = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    const obj =
+      'toJSON' in node && typeof (node as { toJSON?: unknown }).toJSON === 'function'
+        ? (node as { toJSON(): Record<string, unknown> }).toJSON()
+        : (node as Record<string, unknown>);
+    if (obj.type === 10 && typeof obj.content === 'string') {
+      texts.push(obj.content);
+    }
+    if (Array.isArray(obj.components)) {
+      for (const child of obj.components) visit(child);
+    }
+    if (obj.accessory && typeof obj.accessory === 'object') {
+      visit(obj.accessory);
+    }
+  };
+  for (const top of components) visit(top);
+  return texts;
+}
+
 describe('Discord Components V2 builders & limits', () => {
   const tr = getTranslator('en');
 
   it('sets IS_COMPONENTS_V2 without legacy content or embeds', () => {
+    const refreshId = encodeCustomId('srv', 'ref', '1');
     const payload = buildNoticeCard({
       title: 'Server Status',
       body: 'All systems nominal.',
@@ -65,7 +93,7 @@ describe('Discord Components V2 builders & limits', () => {
       ephemeral: true,
       buttons: [
         new ButtonBuilder()
-          .setCustomId(encodeCustomId('srv', 'ref', '1'))
+          .setCustomId(refreshId)
           .setLabel('Refresh')
           .setStyle(ButtonStyle.Secondary),
       ],
@@ -76,6 +104,78 @@ describe('Discord Components V2 builders & limits', () => {
     expect('content' in payload).toBe(false);
     expect('embeds' in payload).toBe(false);
     expect(payload.attachments).toEqual([]);
+
+    const serialized = payload.components.map((c) => ('toJSON' in c ? c.toJSON() : c));
+    const jsonText = JSON.stringify(serialized);
+    const allMarkdown = collectTextDisplays(serialized).join('\n');
+    const headings = allMarkdown.match(/^#{1,3} /gm) ?? [];
+    expect(headings).toHaveLength(1);
+    expect(allMarkdown).not.toContain(tr('brand.footer'));
+    expect(jsonText).toContain(refreshId);
+
+    const withMeta = buildNoticeCard({
+      title: 'Server Status',
+      body: 'All systems nominal.',
+      tr,
+      footerExtra: 'Panel 12345678',
+    });
+    const metaSerialized = withMeta.components.map((c) => ('toJSON' in c ? c.toJSON() : c));
+    const metaMarkdown = collectTextDisplays(metaSerialized).join('\n');
+    expect(withMeta.flags).toBe(V2_FLAGS);
+    expect(metaMarkdown.match(/^#{1,3} /gm) ?? []).toHaveLength(1);
+    expect(metaMarkdown).toContain('-# Panel 12345678');
+    expect(metaMarkdown).not.toContain(tr('brand.footer'));
+
+    const errPayload = buildErrorCard(
+      tr,
+      'Panel API error',
+      'Panel API error (422): Allocation port 25565 is already assigned.',
+    );
+    const errSerialized = errPayload.components.map((c) => ('toJSON' in c ? c.toJSON() : c));
+    const errMarkdown = collectTextDisplays(errSerialized).join('\n');
+    expect(errPayload.flags).toBe(V2_EPHEMERAL_FLAGS);
+    expect(errMarkdown.match(/^#{1,3} /gm) ?? []).toHaveLength(1);
+    expect(errMarkdown).toContain('## Panel API error');
+    expect(errMarkdown).toContain(
+      'Panel API error (422): Allocation port 25565 is already assigned.',
+    );
+    expect(errMarkdown).not.toContain(tr('brand.footer'));
+
+    expect(BRANDING.colors.primary).toBe(0x0f6b63);
+    expect(BRANDING.colors.admin).toBe(0x4fb3a6);
+
+    const activityStore = new TokenStore<{ title: string; events: never[] }>();
+    const activityPayload = buildActivityCardPayload({
+      title: 'Activity',
+      subtitle: 'srv-1',
+      accentColor: BRANDING.colors.primary,
+      namespace: 'srv',
+      pageAction: 'actpage',
+      detailAction: 'actdetail',
+      targetArg: 'uuid-1',
+      page: { data: [], total: 0, page: 1, per_page: 12 },
+      tr,
+      emptyText: 'No activity recorded.',
+      activityCache: activityStore,
+    });
+    const actMarkdown = collectTextDisplays(activityPayload.components).join('\n');
+    expect(actMarkdown.match(/^#{1,3} /gm) ?? []).toHaveLength(1);
+    expect(actMarkdown).not.toContain(tr('brand.footer'));
+
+    const detailPayload = buildActivityDetailCard(
+      {
+        event: 'server:power.start',
+        data: { signal: 'start' },
+        is_api: true,
+        created: '2026-12-12T00:00:00Z',
+        user: { username: 'lumi' },
+      },
+      BRANDING.colors.primary,
+      tr,
+    );
+    const detailMarkdown = collectTextDisplays(detailPayload.components).join('\n');
+    expect(detailMarkdown.match(/^#{1,3} /gm) ?? []).toHaveLength(1);
+    expect(detailMarkdown).not.toContain(tr('brand.footer'));
 
     const metrics = inspectV2Metrics(payload.components);
     expect(metrics.withinLimits).toBe(true);

@@ -7,12 +7,12 @@ export const BRANDING = {
   userAgent: 'Calagobot/1.0.0 (+Caloptreyx)',
   appNameForPanel: 'Calagobot by Caloptreyx',
   colors: {
-    primary: 0x22d3ee,
+    primary: 0x0f6b63,
     success: 0x10b981,
     warning: 0xf59e0b,
     danger: 0xef4444,
     muted: 0x475569,
-    admin: 0x38bdf8,
+    admin: 0x4fb3a6,
     offline: 0x64748b,
   },
   hex: {
