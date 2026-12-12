@@ -353,7 +353,7 @@ async function renderServerListResponse(
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
-          .setCustomId(encodeCustomId('srv', 'list', String(Math.max(1, page.page - 1))))
+          .setCustomId(encodeCustomId('srv', 'list', Math.max(1, page.page - 1), 'prev'))
           .setLabel(tr('common.previous'))
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(page.page <= 1),
@@ -362,7 +362,7 @@ async function renderServerListResponse(
           .setLabel(tr('common.refresh'))
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
-          .setCustomId(encodeCustomId('srv', 'list', String(Math.min(totalPages, page.page + 1))))
+          .setCustomId(encodeCustomId('srv', 'list', Math.min(totalPages, page.page + 1), 'next'))
           .setLabel(tr('common.next'))
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(page.page >= totalPages),

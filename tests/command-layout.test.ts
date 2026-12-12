@@ -198,6 +198,7 @@ function createMockBotContext(overrides: Partial<BotContext> = {}): BotContext {
       log: async () => {},
     },
     render: {
+      renderServerList: async () => Buffer.from('PNG_LIST'),
       renderServerDashboard: async () => Buffer.from('PNG_DASH'),
       renderNodeMonitor: async () => Buffer.from('PNG_NODES'),
     },
@@ -406,6 +407,31 @@ describe('/help and /about redesigned layouts', () => {
 });
 
 describe('Custom command payloads, confirmation targets, verbatim console & Discord limits', () => {
+  it.each([[1, 1], [1, 3], [2, 3], [3, 3]])(
+    'keeps server list button IDs unique on page %i of %i, including disabled buttons',
+    async (page, pages) => {
+      const servers = {
+        list: async () => ({
+          page, total: pages * 6, per_page: 6,
+          data: [{ uuid: 'abc', uuid_short: 'abc', name: 'Test', node_name: 'Node',
+            limits: { cpu: 100, memory: 512 }, egg: { name: 'Paper' } }],
+        }),
+        getResources: async () => null,
+      };
+      const ctx = createMockBotContext({
+        acl: { authorize: async () => ({ allowed: true, client: { servers } }) } as never,
+      });
+      const call = createChatInputMock({ subcommand: 'list', integers: { page } });
+      await serverCommand.execute(call.interaction as never, ctx);
+      const ids = collectNodes(serializeComponents(call.getCaptured()!.components))
+        .filter(n => n.type === ComponentType.Button).map(n => n.custom_id);
+      expect(new Set(ids).size).toBe(3);
+      expect(ids.map(id => Number(id?.split(':')[4]))).toEqual([
+        Math.max(1, page - 1), page, Math.min(pages, page + 1),
+      ]);
+    },
+  );
+
   const tr = getTranslator('en');
 
   it('preserves verbatim ANSI console lines, explicit state, and clean controls in buildLiveConsolePayload', () => {
