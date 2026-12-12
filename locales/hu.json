@@ -117,7 +117,7 @@
   "language.updated": "A nyelv módosítva erre: **{language}** (`{code}`).",
   "language.current": "Jelenlegi nyelv: **{language}** (`{code}`)",
   "language.invalid": "Nem támogatott nyelvkód: `{code}`. Válassz a támogatott nyelvek közül.",
-  "language.listHint": "Válassz nyelvet alább, vagy futtasd bármikor a `/language set` parancsot. Alapértelmezés szerint a Calagobot a Discord alkalmazás nyelvét követi.",
+  "language.listHint": "Válassz nyelvet alább, vagy futtasd bármikor a `/language locale:hu` parancsot. Alapértelmezés szerint a Calagobot a Discord alkalmazás nyelvét követi.",
   "help.title": "Calagobot parancsreferencia",
   "help.intro": "Kezeld Calagopus-szervereidet, élő konzoljaidat, fájljaidat, biztonsági mentéseidet, adatbázisaidat, hálózataidat és csomópontjaidat közvetlenül Discordból.",
   "help.welcomeTitle": "Üdvözlünk a Calagobotban!",

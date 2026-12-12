@@ -83,7 +83,7 @@
   "language.updated": "Språket uppdaterades till **{language}** (`{code}`).",
   "language.current": "Nuvarande språk: **{language}** (`{code}`)",
   "language.invalid": "Språkkoden `{code}` stöds inte. Välj ett av de språk som stöds.",
-  "language.listHint": "Välj ett språk nedan eller kör `/language set` när som helst. Som standard följer Calagobot språket i din Discord-app.",
+  "language.listHint": "Välj ett språk nedan eller kör `/language locale:sv-SE` när som helst. Som standard följer Calagobot språket i din Discord-app.",
   "help.title": "Kommandoreferens för Calagobot",
   "help.intro": "Styr Calagopus-servrar, livekonsoler, filer, säkerhetskopior, databaser, nätverk och noder direkt från Discord.",
   "help.aboutTitle": "Om Calagobot",

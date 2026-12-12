@@ -388,7 +388,8 @@ describe('/help and /about redesigned layouts', () => {
     expect(text).toContain('24ms');
     expect(text).toContain('12'); // guilds count
     expect(text).toContain('1'); // active live consoles count
-    expect(text).toContain('13'); // commands count
+    expect(text).toContain('Command groups `13`');
+    expect(text).toContain('`81` actions');
     expect(text).toContain(String(SUPPORTED_LOCALES.length)); // 37 languages
     expect(text).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
 
@@ -456,7 +457,16 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
   });
 
   it('builds server control and node monitor persistent payloads without placeholder leaks', async () => {
-    const ctx = createMockBotContext();
+    let dashboardProps: Record<string, unknown> | null = null;
+    const ctx = createMockBotContext({
+      render: {
+        renderServerDashboard: async (props: Record<string, unknown>) => {
+          dashboardProps = props;
+          return Buffer.from('PNG_DASH');
+        },
+        renderNodeMonitor: async () => Buffer.from('PNG_NODES'),
+      } as never,
+    });
     const panel: PersistentPanelRecord = {
       id: 'pnl_1234567890',
       panelType: 'server_control',
@@ -537,6 +547,7 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
       ctx,
       tr,
     });
+    expect((dashboardProps?.labels as Record<string, unknown> | undefined)?.footer).toBeUndefined();
     expect(inspectV2Metrics(controlPayload.components).withinLimits).toBe(true);
     const controlText = extractAllText(controlPayload.components);
     expect(countMarkdownHeadings(controlText)).toBe(1);
@@ -670,11 +681,20 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
       } as never,
     });
 
-    // /language
+    // /language (default view + set en vs ja: no "English (English)" double naming, valid /language locale: hint)
     const langCall = createChatInputMock();
     await languageCommand.execute(langCall.interaction as never, ctx);
     expect(inspectV2Metrics(langCall.getCaptured()!.components).withinLimits).toBe(true);
-    expect(extractAllText(langCall.getCaptured()!.components)).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
+    const langText = extractAllText(langCall.getCaptured()!.components);
+    expect(langText).toContain('**English** (`en`)');
+    expect(langText).not.toContain('English (English)');
+    expect(langText).toContain('`/language locale:en`');
+    expect(langText).not.toContain('/language set');
+    expect(langText).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
+
+    const langSetJa = createChatInputMock({ strings: { locale: 'ja' } });
+    await languageCommand.execute(langSetJa.interaction as never, ctx);
+    expect(extractAllText(langSetJa.getCaptured()!.components)).toContain('日本語 (Japanese)');
 
     // /config view & /config panel
     const cfgView = createChatInputMock({ subcommand: 'view' });
@@ -1105,9 +1125,11 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
       for (const key of modalShortKeys) {
         expect((catalog[key] ?? '').length, `[${meta.code}] modal ${key} > 45`).toBeLessThanOrEqual(45);
       }
-      // Verify /help getting-started commands are preserved across every locale
+      // Verify /help getting-started commands and valid /language locale:... hint across every locale
       expect(catalog['help.welcomeSubtitle'], `[${meta.code}] missing /account login`).toContain('/account login');
       expect(catalog['help.welcomeSubtitle'], `[${meta.code}] missing /server list`).toContain('/server list');
+      expect(catalog['language.listHint'], `[${meta.code}] invalid /language set`).not.toContain('/language set');
+      expect(catalog['language.listHint'], `[${meta.code}] missing /language locale:`).toContain('/language locale:');
     }
   });
 });

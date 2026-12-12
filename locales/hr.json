@@ -117,7 +117,7 @@
   "language.updated": "Jezik je ažuriran na **{language}** (`{code}`).",
   "language.current": "Trenutni jezik: **{language}** (`{code}`)",
   "language.invalid": "Nepodržani kod jezika `{code}`. Odaberite jedan od podržanih jezika.",
-  "language.listHint": "Odaberite jezik u nastavku ili pokrenite `/language set` u bilo kojem trenutku. Prema zadanim postavkama Calagobot prati jezik vaše Discord aplikacije.",
+  "language.listHint": "Odaberite jezik u nastavku ili pokrenite `/language locale:hr` u bilo kojem trenutku. Prema zadanim postavkama Calagobot prati jezik vaše Discord aplikacije.",
   "help.title": "Referenca naredbi za Calagobot",
   "help.intro": "Upravljajte Calagopus poslužiteljima, konzolama uživo, datotekama, sigurnosnim kopijama, bazama podataka, mrežama i čvorovima izravno iz Discorda.",
   "help.welcomeTitle": "Dobrodošli u Calagobot!",

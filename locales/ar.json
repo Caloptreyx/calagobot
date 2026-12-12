@@ -83,7 +83,7 @@
   "language.updated": "تم تحديث اللغة إلى **{language}** (`{code}`).",
   "language.current": "اللغة الحالية: **{language}** (`{code}`)",
   "language.invalid": "رمز اللغة `{code}` غير مدعوم. اختر إحدى اللغات المدعومة.",
-  "language.listHint": "اختر لغة أدناه أو شغّل `/language set` في أي وقت. افتراضياً، يتبع Calagobot لغة تطبيق Discord لديك.",
+  "language.listHint": "اختر لغة أدناه أو شغّل `/language locale:ar` في أي وقت. افتراضياً، يتبع Calagobot لغة تطبيق Discord لديك.",
   "help.title": "مرجع أوامر Calagobot",
   "help.intro": "تحكم في خوادم Calagopus ووحدات التحكم المباشرة والملفات والنسخ الاحتياطية وقواعد البيانات والشبكات والعقد مباشرةً من Discord.",
   "help.aboutTitle": "حول Calagobot",

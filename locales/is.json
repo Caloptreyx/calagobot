@@ -83,7 +83,7 @@
   "language.updated": "Tungumál uppfært í **{language}** (`{code}`).",
   "language.current": "Núverandi tungumál: **{language}** (`{code}`)",
   "language.invalid": "Óstuddur tungumálakóði `{code}`. Veldu eitt af studdu tungumálunum.",
-  "language.listHint": "Veldu tungumál hér að neðan eða keyrðu `/language set` hvenær sem er. Sjálfgefið fylgir Calagobot tungumáli Discord-forritsins þíns.",
+  "language.listHint": "Veldu tungumál hér að neðan eða keyrðu `/language locale:is` hvenær sem er. Sjálfgefið fylgir Calagobot tungumáli Discord-forritsins þíns.",
   "help.title": "Skipanahandbók Calagobot",
   "help.intro": "Stýrðu Calagopus-þjónum, beinum skipanalínum, skrám, öryggisafritum, gagnagrunnum, netkerfum og hnútum beint úr Discord.",
   "help.aboutTitle": "Um Calagobot",

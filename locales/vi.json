@@ -83,7 +83,7 @@
   "language.updated": "Đã cập nhật ngôn ngữ thành **{language}** (`{code}`).",
   "language.current": "Ngôn ngữ hiện tại: **{language}** (`{code}`)",
   "language.invalid": "Mã ngôn ngữ `{code}` không được hỗ trợ. Vui lòng chọn một trong các ngôn ngữ được hỗ trợ.",
-  "language.listHint": "Chọn ngôn ngữ bên dưới hoặc chạy `/language set` bất cứ lúc nào. Theo mặc định, Calagobot sử dụng ngôn ngữ ứng dụng Discord của bạn.",
+  "language.listHint": "Chọn ngôn ngữ bên dưới hoặc chạy `/language locale:vi` bất cứ lúc nào. Theo mặc định, Calagobot sử dụng ngôn ngữ ứng dụng Discord của bạn.",
   "help.title": "Tra cứu lệnh Calagobot",
   "help.intro": "Điều khiển máy chủ Calagopus, console trực tiếp, tệp, bản sao lưu, cơ sở dữ liệu, mạng và nút ngay từ Discord.",
   "help.aboutTitle": "Giới thiệu về Calagobot",

@@ -83,7 +83,7 @@
   "language.updated": "Kieleksi vaihdettiin **{language}** (`{code}`).",
   "language.current": "Nykyinen kieli: **{language}** (`{code}`)",
   "language.invalid": "Kielikoodia `{code}` ei tueta. Valitse jokin tuetuista kielistä.",
-  "language.listHint": "Valitse kieli alta tai suorita `/language set` milloin tahansa. Oletuksena Calagobot noudattaa Discord-sovelluksesi kieltä.",
+  "language.listHint": "Valitse kieli alta tai suorita `/language locale:fi` milloin tahansa. Oletuksena Calagobot noudattaa Discord-sovelluksesi kieltä.",
   "help.title": "Calagobot-komentoopas",
   "help.intro": "Hallitse Calagopus-palvelimia, reaaliaikaisia konsoleita, tiedostoja, varmuuskopioita, tietokantoja, verkkoja ja solmuja suoraan Discordista.",
   "help.aboutTitle": "Tietoja Calagobotista",

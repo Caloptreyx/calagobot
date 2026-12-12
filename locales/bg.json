@@ -117,7 +117,7 @@
   "language.updated": "Езикът е променен на **{language}** (`{code}`).",
   "language.current": "Текущ език: **{language}** (`{code}`)",
   "language.invalid": "Неподдържан езиков код `{code}`. Изберете един от поддържаните езици.",
-  "language.listHint": "Изберете език по-долу или изпълнете `/language set` по всяко време. По подразбиране Calagobot следва езика на вашето Discord приложение.",
+  "language.listHint": "Изберете език по-долу или изпълнете `/language locale:bg` по всяко време. По подразбиране Calagobot следва езика на вашето Discord приложение.",
   "help.title": "Справочник с команди на Calagobot",
   "help.intro": "Управлявайте сървъри в Calagopus, конзоли на живо, файлове, резервни копия, бази данни, мрежи и възли директно от Discord.",
   "help.welcomeTitle": "Добре дошли в Calagobot!",

@@ -83,7 +83,7 @@
   "language.updated": "Мову змінено на **{language}** (`{code}`).",
   "language.current": "Поточна мова: **{language}** (`{code}`)",
   "language.invalid": "Непідтримуваний код мови `{code}`. Оберіть одну з підтримуваних мов.",
-  "language.listHint": "Оберіть мову нижче або виконайте `/language set` у будь-який час. За замовчуванням Calagobot використовує мову вашого застосунку Discord.",
+  "language.listHint": "Оберіть мову нижче або виконайте `/language locale:uk` у будь-який час. За замовчуванням Calagobot використовує мову вашого застосунку Discord.",
   "help.title": "Довідник команд Calagobot",
   "help.intro": "Керуйте серверами Calagopus, живими консолями, файлами, резервними копіями, базами даних, мережами та вузлами прямо з Discord.",
   "help.aboutTitle": "Про Calagobot",

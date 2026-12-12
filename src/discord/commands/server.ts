@@ -176,7 +176,6 @@ export async function buildServerControlPayload(
       network: tr('render.networkIo'),
       rx: tr('common.rx'),
       tx: tr('common.tx'),
-      footer: tr('brand.footer'),
     },
   });
 

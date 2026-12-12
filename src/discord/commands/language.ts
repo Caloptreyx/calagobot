@@ -14,6 +14,7 @@ import {
   getTranslator,
   isSupportedLocale,
   normalizeLocaleCode,
+  type LocaleMetadata,
 } from '../../i18n/index.js';
 import {
   autocompleteLocales,
@@ -52,6 +53,12 @@ const FEATURED_LOCALES = [
   'uk',
   'en-PT',
 ] as const;
+
+function formatLocaleDisplayName(meta: LocaleMetadata): string {
+  return meta.nativeName === meta.englishName
+    ? meta.nativeName
+    : `${meta.nativeName} (${meta.englishName})`;
+}
 
 export const languageCommand: CommandModule = {
   customIdNamespaces: ['lang'],
@@ -95,7 +102,7 @@ export const languageCommand: CommandModule = {
             nextTr,
             nextTr('language.title'),
             nextTr('language.updated', {
-              language: `${meta.nativeName} (${meta.englishName})`,
+              language: formatLocaleDisplayName(meta),
               code: meta.code,
             }),
             { ephemeral: true },
@@ -109,7 +116,7 @@ export const languageCommand: CommandModule = {
         .addTextDisplayComponents((t) =>
           t.setContent(
             `## ${tr('language.title')}\n` +
-              `${tr('language.current', { language: `${currentMeta.nativeName} (${currentMeta.englishName})`, code: currentMeta.code })}\n\n` +
+              `${tr('language.current', { language: formatLocaleDisplayName(currentMeta), code: currentMeta.code })}\n\n` +
               `${tr('language.listHint')}`,
           ),
         )
@@ -152,7 +159,7 @@ export const languageCommand: CommandModule = {
       nextTr,
       nextTr('language.title'),
       nextTr('language.updated', {
-        language: `${meta.nativeName} (${meta.englishName})`,
+        language: formatLocaleDisplayName(meta),
         code: meta.code,
       }),
       { ephemeral: true },

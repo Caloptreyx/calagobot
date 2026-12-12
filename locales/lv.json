@@ -83,7 +83,7 @@
   "language.updated": "Valoda atjaunināta uz **{language}** (`{code}`).",
   "language.current": "Pašreizējā valoda: **{language}** (`{code}`)",
   "language.invalid": "Neatbalstīts valodas kods `{code}`. Izvēlieties kādu no atbalstītajām valodām.",
-  "language.listHint": "Izvēlieties valodu zemāk vai jebkurā laikā izpildiet `/language set`. Pēc noklusējuma Calagobot izmanto jūsu Discord lietotnes valodu.",
+  "language.listHint": "Izvēlieties valodu zemāk vai jebkurā laikā izpildiet `/language locale:lv`. Pēc noklusējuma Calagobot izmanto jūsu Discord lietotnes valodu.",
   "help.title": "Calagobot komandu uzziņa",
   "help.intro": "Pārvaldiet Calagopus serverus, tiešsaistes konsoles, failus, dublējumus, datubāzes, tīklus un mezglus tieši no Discord.",
   "help.aboutTitle": "Par Calagobot",

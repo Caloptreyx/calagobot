@@ -117,7 +117,7 @@
   "language.updated": "Dil **{language}** (`{code}`) olarak güncellendi.",
   "language.current": "Geçerli dil: **{language}** (`{code}`)",
   "language.invalid": "`{code}` dil kodu desteklenmiyor. Desteklenen dillerden birini seçin.",
-  "language.listHint": "Aşağıdan bir dil seçin veya istediğiniz zaman `/language set` komutunu çalıştırın. Calagobot varsayılan olarak Discord uygulama dilinizi izler.",
+  "language.listHint": "Aşağıdan bir dil seçin veya istediğiniz zaman `/language locale:tr` komutunu çalıştırın. Calagobot varsayılan olarak Discord uygulama dilinizi izler.",
   "help.title": "Calagobot Komut Referansı",
   "help.intro": "Calagopus sunucularını, canlı konsolları, dosyaları, yedekleri, veritabanlarını, ağları ve düğümleri doğrudan Discord'dan kontrol edin.",
   "help.welcomeTitle": "Calagobot'a Hoş Geldiniz!",

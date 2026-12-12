@@ -83,7 +83,7 @@
   "language.updated": "語言已更新為 **{language}**（`{code}`）。",
   "language.current": "目前語言：**{language}**（`{code}`）",
   "language.invalid": "不支援的語言代碼 `{code}`。請選擇支援的語言之一。",
-  "language.listHint": "請在下方選擇語言，或隨時執行 `/language set`。預設情況下，Calagobot 會跟隨您的 Discord 應用程式語言。",
+  "language.listHint": "請在下方選擇語言，或隨時執行 `/language locale:zh-TW`。預設情況下，Calagobot 會跟隨您的 Discord 應用程式語言。",
   "help.title": "Calagobot 指令參考",
   "help.intro": "直接透過 Discord 控制 Calagopus 伺服器、即時主控台、檔案、備份、資料庫、網路與節點。",
   "help.aboutTitle": "關於 Calagobot",

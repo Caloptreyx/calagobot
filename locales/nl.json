@@ -117,7 +117,7 @@
   "language.updated": "Taal bijgewerkt naar **{language}** (`{code}`).",
   "language.current": "Huidige taal: **{language}** (`{code}`)",
   "language.invalid": "Niet-ondersteunde taalcode `{code}`. Kies een van de ondersteunde talen.",
-  "language.listHint": "Kies hieronder een taal of voer op elk moment `/language set` uit. Standaard volgt Calagobot je Discord-apptaal.",
+  "language.listHint": "Kies hieronder een taal of voer op elk moment `/language locale:nl` uit. Standaard volgt Calagobot je Discord-apptaal.",
   "help.title": "Calagobot-opdrachtenoverzicht",
   "help.intro": "Beheer Calagopus-servers, live consoles, bestanden, back-ups, databases, netwerken en nodes rechtstreeks vanuit Discord.",
   "help.aboutTitle": "Over Calagobot",

@@ -117,7 +117,7 @@
   "language.updated": "Lingua aggiornata a **{language}** (`{code}`).",
   "language.current": "Lingua attuale: **{language}** (`{code}`)",
   "language.invalid": "Codice lingua non supportato `{code}`. Scegli una delle lingue supportate.",
-  "language.listHint": "Scegli una lingua qui sotto oppure esegui `/language set` in qualsiasi momento. Per impostazione predefinita, Calagobot segue la lingua della tua app Discord.",
+  "language.listHint": "Scegli una lingua qui sotto oppure esegui `/language locale:it` in qualsiasi momento. Per impostazione predefinita, Calagobot segue la lingua della tua app Discord.",
   "help.title": "Guida ai comandi di Calagobot",
   "help.intro": "Controlla server Calagopus, console dal vivo, file, backup, database, reti e nodi direttamente da Discord.",
   "help.aboutTitle": "Informazioni su Calagobot",

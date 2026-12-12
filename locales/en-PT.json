@@ -117,7 +117,7 @@
   "language.updated": "Lingo hoisted t' **{language}** (`{code}`).",
   "language.current": "Current tongue: **{language}** (`{code}`)",
   "language.invalid": "Never heard o' tongue `{code}`, landlubber. Pick one from the chart.",
-  "language.listHint": "Pick a tongue below or run `/language set` whene'er ye please. By default, Calagobot sails with yer Discord app tongue.",
+  "language.listHint": "Pick a tongue below or run `/language locale:en-PT` whene'er ye please. By default, Calagobot sails with yer Discord app tongue.",
   "help.title": "Calagobot Captain's Manual",
   "help.intro": "Command Calagopus vessels, live consoles, cargo scrolls, treasure backups, vaults, sea lanes, an' harbor nodes straight from Discord.",
   "help.aboutTitle": "Tale o' Calagobot",

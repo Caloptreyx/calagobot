@@ -271,13 +271,17 @@ export const configCommand: CommandModule = {
         }
         await ctx.repos.guilds.upsert({ guildId, defaultLocale: normalized });
         const meta = LOCALE_BY_CODE[normalized];
+        const displayName =
+          meta.nativeName === meta.englishName
+            ? meta.nativeName
+            : `${meta.nativeName} (${meta.englishName})`;
         await sendV2Response(
           interaction,
           buildSuccessCard(
             tr,
             tr('config.viewTitle'),
             tr('config.languageUpdated', {
-              language: `${meta.nativeName} (${meta.englishName})`,
+              language: displayName,
               code: normalized,
             }),
             { ephemeral: true },

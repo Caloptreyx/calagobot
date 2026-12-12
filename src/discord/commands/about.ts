@@ -24,6 +24,7 @@ import { code, deferOnce, runCommand } from './_shared.js';
 
 const GITHUB_REPO_URL = 'https://github.com/Caloptreyx/calagobot';
 const TOTAL_COMMAND_GROUPS = 13;
+const TOTAL_COMMAND_ACTIONS = 81;
 
 function formatUptime(totalSeconds: number): string {
   const days = Math.floor(totalSeconds / 86400);
@@ -77,7 +78,7 @@ export const aboutCommand: CommandModule = {
         t.setContent(
           [
             `**${tr('help.aboutStatus')}:** Version ${code(`v${BRANDING.version}`)} · Ping ${code(`${ping}ms`)} · ${tr('common.uptime')} ${code(formatUptime(uptimeSec))}`,
-            `**Runtime:** Guilds ${code(String(guilds))} · Consoles ${code(String(activeConsoles))} · Commands ${code(String(TOTAL_COMMAND_GROUPS))} · Languages ${code(String(SUPPORTED_LOCALES.length))}`,
+            `**Runtime:** Guilds ${code(String(guilds))} · Consoles ${code(String(activeConsoles))} · Command groups ${code(String(TOTAL_COMMAND_GROUPS))} (${code(String(TOTAL_COMMAND_ACTIONS))} actions) · Languages ${code(String(SUPPORTED_LOCALES.length))}`,
             `**${tr('help.aboutGettingStarted')}:** ${tr('help.aboutGettingStartedText')}`,
           ].join('\n'),
         ),

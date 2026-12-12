@@ -83,7 +83,7 @@
   "language.updated": "Nuashonraíodh an teanga go **{language}** (`{code}`).",
   "language.current": "Teanga reatha: **{language}** (`{code}`)",
   "language.invalid": "Cód teanga `{code}` nach dtacaítear leis. Roghnaigh ceann de na teangacha a dtacaítear leo.",
-  "language.listHint": "Roghnaigh teanga thíos nó rith `/language set` am ar bith. Mar réamhshocrú, leanann Calagobot teanga d'aip Discord.",
+  "language.listHint": "Roghnaigh teanga thíos nó rith `/language locale:ga-IE` am ar bith. Mar réamhshocrú, leanann Calagobot teanga d'aip Discord.",
   "help.title": "Treoir Orduithe Calagobot",
   "help.intro": "Rialaigh freastalaithe Calagopus, consóil bheo, comhaid, cúltacaí, bunachair sonraí, líonraí agus nóid go díreach ó Discord.",
   "help.aboutTitle": "Faoi Calagobot",

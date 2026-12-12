@@ -117,7 +117,7 @@
   "language.updated": "Limba a fost actualizată la **{language}** (`{code}`).",
   "language.current": "Limba curentă: **{language}** (`{code}`)",
   "language.invalid": "Cod de limbă nesuportat `{code}`. Alege una dintre limbile suportate.",
-  "language.listHint": "Alege o limbă mai jos sau rulează `/language set` oricând. În mod implicit, Calagobot folosește limba aplicației tale Discord.",
+  "language.listHint": "Alege o limbă mai jos sau rulează `/language locale:ro` oricând. În mod implicit, Calagobot folosește limba aplicației tale Discord.",
   "help.title": "Ghid de comenzi Calagobot",
   "help.intro": "Controlează servere Calagopus, console live, fișiere, copii de rezervă, baze de date, rețele și noduri direct din Discord.",
   "help.welcomeTitle": "Bun venit la Calagobot!",

@@ -117,7 +117,7 @@
   "language.updated": "Zmieniono język na **{language}** (`{code}`).",
   "language.current": "Bieżący język: **{language}** (`{code}`)",
   "language.invalid": "Nieobsługiwany kod języka `{code}`. Wybierz jeden z obsługiwanych języków.",
-  "language.listHint": "Wybierz język poniżej lub uruchom `/language set` w dowolnym momencie. Domyślnie Calagobot korzysta z języka Twojej aplikacji Discord.",
+  "language.listHint": "Wybierz język poniżej lub uruchom `/language locale:pl` w dowolnym momencie. Domyślnie Calagobot korzysta z języka Twojej aplikacji Discord.",
   "help.title": "Spis poleceń Calagobot",
   "help.intro": "Zarządzaj serwerami Calagopus, konsolami na żywo, plikami, kopiami zapasowymi, bazami danych, sieciami i węzłami bezpośrednio z Discorda.",
   "help.welcomeTitle": "Witaj w Calagobot!",

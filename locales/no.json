@@ -83,7 +83,7 @@
   "language.updated": "Språket ble oppdatert til **{language}** (`{code}`).",
   "language.current": "Gjeldende språk: **{language}** (`{code}`)",
   "language.invalid": "Ikke-støttet språkkode `{code}`. Velg et av de støttede språkene.",
-  "language.listHint": "Velg et språk nedenfor eller kjør `/language set` når som helst. Som standard følger Calagobot språket i Discord-appen din.",
+  "language.listHint": "Velg et språk nedenfor eller kjør `/language locale:no` når som helst. Som standard følger Calagobot språket i Discord-appen din.",
   "help.title": "Calagobot-kommandoreferanse",
   "help.intro": "Styr Calagopus-servere, direkte konsoller, filer, sikkerhetskopier, databaser, nettverk og noder direkte fra Discord.",
   "help.aboutTitle": "Om Calagobot",

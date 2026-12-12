@@ -83,7 +83,7 @@
   "language.updated": "Language ab **{language}** (`{code}`) pe set ho gayi hai!",
   "language.current": "Abhi ki language: **{language}** (`{code}`)",
   "language.invalid": "Ye language code `{code}` supported nahi hai. Supported list mein se koi ek chuno.",
-  "language.listHint": "Neeche se language chuno ya kabhi bhi `/language set` chalao. Default mein Calagobot tumhari Discord app language follow karta hai.",
+  "language.listHint": "Neeche se language chuno ya kabhi bhi `/language locale:hi-Latn` chalao. Default mein Calagobot tumhari Discord app language follow karta hai.",
   "help.title": "Calagobot Commands Guide",
   "help.intro": "Apne Calagopus servers, live console, files, backups, databases, network aur nodes ko seedha Discord se control karo.",
   "help.aboutTitle": "Calagobot ke Baare Mein",

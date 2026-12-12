@@ -83,7 +83,7 @@
   "language.updated": "Lingua renovata est ad **{language}** (`{code}`).",
   "language.current": "Lingua praesens: **{language}** (`{code}`)",
   "language.invalid": "Codex linguae `{code}` non sustinetur. Elige unam ex linguis sustentatis.",
-  "language.listHint": "Elige linguam infra aut `/language set` quovis tempore exsequere. Ex praedefinitione, Calagobot linguam programmatis tui Discord sequitur.",
+  "language.listHint": "Elige linguam infra aut `/language locale:la-LA` quovis tempore exsequere. Ex praedefinitione, Calagobot linguam programmatis tui Discord sequitur.",
   "help.title": "Index mandatorum Calagobot",
   "help.intro": "Guberna servitores Calagopus, consolas vivas, fasciculos, copias subsidii, bases datorum, retia et nodos directe ex Discord.",
   "help.aboutTitle": "De Calagobot",

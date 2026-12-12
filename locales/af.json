@@ -83,7 +83,7 @@
   "language.updated": "Taal opgedateer na **{language}** (`{code}`).",
   "language.current": "Huidige taal: **{language}** (`{code}`)",
   "language.invalid": "Taalkode `{code}` word nie ondersteun nie. Kies een van die ondersteunde tale.",
-  "language.listHint": "Kies 'n taal hieronder of voer enige tyd `/language set` uit. By verstek volg Calagobot jou Discord-toepassing se taal.",
+  "language.listHint": "Kies 'n taal hieronder of voer enige tyd `/language locale:af` uit. By verstek volg Calagobot jou Discord-toepassing se taal.",
   "help.title": "Calagobot-opdragverwysing",
   "help.intro": "Beheer Calagopus-bedieners, regstreekse konsoles, lêers, rugsteune, databasisse, netwerke en nodusse direk vanaf Discord.",
   "help.aboutTitle": "Oor Calagobot",

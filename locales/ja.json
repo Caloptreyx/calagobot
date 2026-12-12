@@ -83,7 +83,7 @@
   "language.updated": "言語を **{language}**（`{code}`）に変更しました。",
   "language.current": "現在の言語: **{language}**（`{code}`）",
   "language.invalid": "言語コード `{code}` はサポートされていません。サポートされている言語から選択してください。",
-  "language.listHint": "下から言語を選択するか、いつでも `/language set` を実行できます。デフォルトでは、Calagobot は Discord アプリの言語設定に従います。",
+  "language.listHint": "下から言語を選択するか、いつでも `/language locale:ja` を実行できます。デフォルトでは、Calagobot は Discord アプリの言語設定に従います。",
   "help.title": "Calagobot コマンドリファレンス",
   "help.intro": "Calagopus のサーバー、ライブコンソール、ファイル、バックアップ、データベース、ネットワーク、ノードを Discord から直接操作できます。",
   "help.aboutTitle": "Calagobot について",

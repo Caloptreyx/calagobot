@@ -117,7 +117,7 @@
   "language.updated": "Jazyk bol zmenený na **{language}** (`{code}`).",
   "language.current": "Aktuálny jazyk: **{language}** (`{code}`)",
   "language.invalid": "Nepodporovaný kód jazyka `{code}`. Vyberte si jeden z podporovaných jazykov.",
-  "language.listHint": "Vyberte si jazyk nižšie alebo kedykoľvek spustite `/language set`. V predvolenom nastavení sa Calagobot riadi jazykom vašej aplikácie Discord.",
+  "language.listHint": "Vyberte si jazyk nižšie alebo kedykoľvek spustite `/language locale:sk`. V predvolenom nastavení sa Calagobot riadi jazykom vašej aplikácie Discord.",
   "help.title": "Prehľad príkazov Calagobot",
   "help.intro": "Ovládajte servery Calagopus, živé konzoly, súbory, zálohy, databázy, siete a uzly priamo z Discordu.",
   "help.welcomeTitle": "Vitajte v Calagobotovi!",

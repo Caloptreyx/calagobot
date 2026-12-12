@@ -83,7 +83,7 @@
   "language.updated": "อัปเดตภาษาเป็น **{language}** (`{code}`) แล้ว",
   "language.current": "ภาษาปัจจุบัน: **{language}** (`{code}`)",
   "language.invalid": "ไม่รองรับรหัสภาษา `{code}` โปรดเลือกหนึ่งในภาษาที่รองรับ",
-  "language.listHint": "เลือกภาษาด้านล่างหรือใช้ `/language set` ได้ทุกเมื่อ โดยค่าเริ่มต้น Calagobot จะใช้ภาษาเดียวกับแอป Discord ของคุณ",
+  "language.listHint": "เลือกภาษาด้านล่างหรือใช้ `/language locale:th` ได้ทุกเมื่อ โดยค่าเริ่มต้น Calagobot จะใช้ภาษาเดียวกับแอป Discord ของคุณ",
   "help.title": "คู่มือคำสั่ง Calagobot",
   "help.intro": "ควบคุมเซิร์ฟเวอร์ Calagopus คอนโซลสด ไฟล์ การสำรองข้อมูล ฐานข้อมูล เครือข่าย และโหนดได้โดยตรงจาก Discord",
   "help.aboutTitle": "เกี่ยวกับ Calagobot",
