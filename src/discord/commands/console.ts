@@ -807,7 +807,7 @@ export const consoleCommand: CommandModule = {
           panelUrl: srv.access.panelUrl,
           server: srv.server,
           mode: 'panel',
-          ephemeral: false,
+          ephemeral: true,
         });
         return;
       }

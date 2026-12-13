@@ -497,6 +497,70 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
     expect(extractAllText(emptyClose.getCaptured()!.components)).toContain(
       'You have no active live console sessions.',
     );
+
+    let openedEphemeral: boolean | undefined;
+    const reconnCtx = createMockBotContext({
+      repos: {
+        ...createMockBotContext().repos,
+        panels: {
+          getById: async () => ({
+            id: 'panel-1',
+            panelType: 'live_console',
+            guildId: 'guild-1',
+            channelId: 'chan-1',
+            messageId: 'msg-1',
+            threadId: null,
+            ownerDiscordId: 'user-1',
+            panelUrl: 'https://panel.example.com',
+            serverUuid: '11111111-2222-3333-4444-555555555555',
+            nodeUuid: null,
+            refreshIntervalSeconds: 2,
+            active: false,
+            config: {},
+            lastRefreshedAt: null,
+            expiresAt: null,
+            createdAt: 0,
+            updatedAt: 0,
+          }),
+          create: async () => {
+            throw new Error('should not create channel panel for ephemeral reconnect');
+          },
+        } as never,
+      } as never,
+      acl: {
+        authorizeLocal: async () => ({ allowed: true }),
+        authorize: async () => ({
+          allowed: true,
+          panelUrl: 'https://panel.example.com',
+          client: {
+            servers: {
+              get: async () => ({
+                uuid: '11111111-2222-3333-4444-555555555555',
+                uuid_short: '11111111',
+                name: 'Survival SMP',
+                is_owner: true,
+                permissions: ['*'],
+              }),
+              getEggCommandSnippets: async () => [],
+            },
+          },
+        }),
+      } as never,
+      consoles: {
+        listAllSessions: () => [],
+        listSessionsByOwner: () => [],
+        openSession: async (opts: { isEphemeral: boolean }) => {
+          openedEphemeral = opts.isEphemeral;
+        },
+      } as never,
+    });
+    const reconnBtn = createChatInputMock();
+    await consoleCommand.handleButton!(
+      reconnBtn.interaction as never,
+      { namespace: 'con', action: 'reconn', args: ['panel-1'], raw: 'cb:v1:con:reconn:panel-1' },
+      reconnCtx,
+    );
+    expect(openedEphemeral).toBe(true);
   });
 
   it('builds server control and node monitor persistent payloads without placeholder leaks', async () => {
