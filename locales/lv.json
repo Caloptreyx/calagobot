@@ -132,6 +132,7 @@
   "server.groupsTitle": "Serveru grupas",
   "server.mountsTitle": "Montējumi — {server}",
   "server.devicesTitle": "Ierīces — {server}",
+  "server.activityTitle": "Servera aktivitāte — {server}",
   "server.notFound": "Neizdevās atrast serveri `{server}`.",
   "server.selectPlaceholder": "Izvēlieties serveri...",
   "server.showIp": "Rādīt IP",

@@ -192,6 +192,7 @@
   "server.groupsTitle": "Skupiny serverov",
   "server.mountsTitle": "Pripojené zväzky — {server}",
   "server.devicesTitle": "Zariadenia — {server}",
+  "server.activityTitle": "Aktivita servera — {server}",
   "server.notFound": "Server `{server}` sa nepodarilo nájsť.",
   "server.selectPlaceholder": "Vyberte server...",
   "server.showIp": "Zobraziť IP",

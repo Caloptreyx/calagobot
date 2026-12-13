@@ -132,6 +132,7 @@
   "server.groupsTitle": "Servergrupper",
   "server.mountsTitle": "Montering — {server}",
   "server.devicesTitle": "Enheder — {server}",
+  "server.activityTitle": "Serveraktivitet — {server}",
   "server.notFound": "Kunne ikke finde serveren `{server}`.",
   "server.selectPlaceholder": "Vælg en server...",
   "server.showIp": "Vis IP",

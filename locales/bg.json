@@ -192,6 +192,7 @@
   "server.groupsTitle": "Групи сървъри",
   "server.mountsTitle": "Монтирания — {server}",
   "server.devicesTitle": "Устройства — {server}",
+  "server.activityTitle": "Активност на сървъра — {server}",
   "server.notFound": "Сървър `{server}` не беше намерен.",
   "server.selectPlaceholder": "Изберете сървър...",
   "server.showIp": "Покажи IP",

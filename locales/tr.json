@@ -192,6 +192,7 @@
   "server.groupsTitle": "Sunucu Grupları",
   "server.mountsTitle": "Bağlamalar — {server}",
   "server.devicesTitle": "Cihazlar — {server}",
+  "server.activityTitle": "Sunucu Etkinliği — {server}",
   "server.notFound": "`{server}` sunucusu bulunamadı.",
   "server.selectPlaceholder": "Bir sunucu seçin...",
   "server.showIp": "IP Göster",

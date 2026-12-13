@@ -184,6 +184,7 @@
   "server.groupsTitle": "Servergroepen",
   "server.mountsTitle": "Aankoppelpunten — {server}",
   "server.devicesTitle": "Toestellen — {server}",
+  "server.activityTitle": "Serveractiviteit — {server}",
   "server.notFound": "Server `{server}` werd niet teruggevonden.",
   "server.selectPlaceholder": "Kies een server...",
   "server.showIp": "IP weergeven",

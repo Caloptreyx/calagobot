@@ -132,6 +132,7 @@
   "server.groupsTitle": "Palvelinryhmät",
   "server.mountsTitle": "Liitokset — {server}",
   "server.devicesTitle": "Laitteet — {server}",
+  "server.activityTitle": "Palvelimen toiminta — {server}",
   "server.notFound": "Palvelinta `{server}` ei löytynyt.",
   "server.selectPlaceholder": "Valitse palvelin...",
   "server.showIp": "Näytä IP",

@@ -197,6 +197,7 @@ export const enCatalog = {
   'server.groupsTitle': 'Server Groups',
   'server.mountsTitle': 'Mounts — {server}',
   'server.devicesTitle': 'Devices — {server}',
+  'server.activityTitle': 'Server Activity — {server}',
   'server.notFound': 'Could not find server `{server}`.',
   'server.selectPlaceholder': 'Select a server...',
   'server.showIp': 'Show IP',

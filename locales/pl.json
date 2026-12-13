@@ -192,6 +192,7 @@
   "server.groupsTitle": "Grupy serwerów",
   "server.mountsTitle": "Punkty montowania — {server}",
   "server.devicesTitle": "Urządzenia — {server}",
+  "server.activityTitle": "Aktywność serwera — {server}",
   "server.notFound": "Nie znaleziono serwera `{server}`.",
   "server.selectPlaceholder": "Wybierz serwer...",
   "server.showIp": "Pokaż IP",

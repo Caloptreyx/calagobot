@@ -132,6 +132,7 @@
   "server.groupsTitle": "Skupiny serverů",
   "server.mountsTitle": "Připojené svazky — {server}",
   "server.devicesTitle": "Zařízení — {server}",
+  "server.activityTitle": "Aktivita serveru — {server}",
   "server.notFound": "Server `{server}` nebyl nalezen.",
   "server.selectPlaceholder": "Vyberte server...",
   "server.showIp": "Zobrazit IP",

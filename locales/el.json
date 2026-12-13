@@ -192,6 +192,7 @@
   "server.groupsTitle": "Ομάδες διακομιστών",
   "server.mountsTitle": "Προσαρτήσεις — {server}",
   "server.devicesTitle": "Συσκευές — {server}",
+  "server.activityTitle": "Δραστηριότητα διακομιστή — {server}",
   "server.notFound": "Δεν βρέθηκε ο διακομιστής `{server}`.",
   "server.selectPlaceholder": "Επιλέξτε διακομιστή...",
   "server.showIp": "Εμφάνιση IP",

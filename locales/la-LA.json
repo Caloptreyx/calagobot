@@ -132,6 +132,7 @@
   "server.groupsTitle": "Greges servitorum",
   "server.mountsTitle": "Iunctiones — {server}",
   "server.devicesTitle": "Instrumenta — {server}",
+  "server.activityTitle": "Acta servitoris — {server}",
   "server.notFound": "Servitor `{server}` inveniri non potuit.",
   "server.selectPlaceholder": "Servitorem elige...",
   "server.showIp": "IP ostendere",

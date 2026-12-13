@@ -192,6 +192,7 @@
   "server.groupsTitle": "Grupe poslužitelja",
   "server.mountsTitle": "Montiranja — {server}",
   "server.devicesTitle": "Uređaji — {server}",
+  "server.activityTitle": "Aktivnost poslužitelja — {server}",
   "server.notFound": "Poslužitelj `{server}` nije pronađen.",
   "server.selectPlaceholder": "Odaberite poslužitelj...",
   "server.showIp": "Prikaži IP",

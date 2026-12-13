@@ -276,7 +276,9 @@ export async function buildServerControlPayload(
     }
   }
 
-  addCardFooter(container, tr, `Panel ${panel.id.slice(0, 8)}`);
+  if (!panel.id.startsWith('tmp_')) {
+    addCardFooter(container, tr, `Panel ${panel.id.slice(0, 8)}`);
+  }
   return buildV2Payload([container], {
     files: [pngAttachment(png, 'dashboard.png')],
     clearAttachments: opts.clearAttachments,
@@ -1247,7 +1249,7 @@ export const serverCommand: CommandModule = {
         await sendV2Response(
           interaction,
           buildActivityCardPayload({
-            title: `${tr('auth.activityTitle')} — ${srv.server.name}`,
+            title: tr('server.activityTitle', { server: srv.server.name }),
             subtitle: srv.server.uuid_short,
             accentColor: BRANDING.colors.primary,
             namespace: 'srv',
@@ -1279,7 +1281,7 @@ export const serverCommand: CommandModule = {
         if (!srv) return;
         const page = await srv.access.client.servers.getActivity(srv.server.uuid, pageNum, 12);
         const payload = buildActivityCardPayload({
-          title: `${tr('auth.activityTitle')} — ${srv.server.name}`,
+          title: tr('server.activityTitle', { server: srv.server.name }),
           subtitle: srv.server.uuid_short,
           accentColor: BRANDING.colors.primary,
           namespace: 'srv',
@@ -1589,7 +1591,7 @@ export const serverCommand: CommandModule = {
             interaction,
             buildErrorCard(
               tr,
-              tr('auth.activityTitle'),
+              tr('common.errorTitle'),
               'Activity snapshot expired. Click **Refresh** to reload.',
               true,
             ),

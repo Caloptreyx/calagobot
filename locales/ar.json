@@ -132,6 +132,7 @@
   "server.groupsTitle": "مجموعات الخوادم",
   "server.mountsTitle": "نقاط التوصيل — {server}",
   "server.devicesTitle": "الأجهزة — {server}",
+  "server.activityTitle": "نشاط الخادم — {server}",
   "server.notFound": "تعذر العثور على الخادم `{server}`.",
   "server.selectPlaceholder": "اختر خادماً...",
   "server.showIp": "إظهار IP",

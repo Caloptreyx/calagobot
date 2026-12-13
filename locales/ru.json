@@ -132,6 +132,7 @@
   "server.groupsTitle": "Группы серверов",
   "server.mountsTitle": "Точки монтирования — {server}",
   "server.devicesTitle": "Устройства — {server}",
+  "server.activityTitle": "Активность сервера — {server}",
   "server.notFound": "Не удалось найти сервер `{server}`.",
   "server.selectPlaceholder": "Выберите сервер...",
   "server.showIp": "Показать IP",

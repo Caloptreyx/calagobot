@@ -184,6 +184,7 @@
   "server.groupsTitle": "Squadrons",
   "server.mountsTitle": "Cargo Mounts — {server}",
   "server.devicesTitle": "Gear & Devices — {server}",
+  "server.activityTitle": "Ship's Logbook — {server}",
   "server.notFound": "Spyglass found no vessel named `{server}`.",
   "server.selectPlaceholder": "Pick a vessel...",
   "server.showIp": "Reveal IP",

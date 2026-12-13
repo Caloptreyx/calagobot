@@ -132,6 +132,7 @@
   "server.groupsTitle": "Þjónahópar",
   "server.mountsTitle": "Tengipunktar — {server}",
   "server.devicesTitle": "Tæki — {server}",
+  "server.activityTitle": "Virkni þjóns — {server}",
   "server.notFound": "Fann ekki þjóninn `{server}`.",
   "server.selectPlaceholder": "Veldu þjón...",
   "server.showIp": "Sýna IP",

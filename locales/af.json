@@ -132,6 +132,7 @@
   "server.groupsTitle": "Bedienergroepe",
   "server.mountsTitle": "Hegtingspunte — {server}",
   "server.devicesTitle": "Toestelle — {server}",
+  "server.activityTitle": "Bedieneraktiwiteit — {server}",
   "server.notFound": "Kon nie bediener `{server}` vind nie.",
   "server.selectPlaceholder": "Kies 'n bediener...",
   "server.showIp": "Wys IP",

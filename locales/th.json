@@ -132,6 +132,7 @@
   "server.groupsTitle": "กลุ่มเซิร์ฟเวอร์",
   "server.mountsTitle": "จุดเมาท์ — {server}",
   "server.devicesTitle": "อุปกรณ์ — {server}",
+  "server.activityTitle": "กิจกรรมเซิร์ฟเวอร์ — {server}",
   "server.notFound": "ไม่พบเซิร์ฟเวอร์ `{server}`",
   "server.selectPlaceholder": "เลือกเซิร์ฟเวอร์...",
   "server.showIp": "แสดง IP",

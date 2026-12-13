@@ -132,6 +132,7 @@
   "server.groupsTitle": "Nhóm máy chủ",
   "server.mountsTitle": "Điểm gắn kết — {server}",
   "server.devicesTitle": "Thiết bị — {server}",
+  "server.activityTitle": "Hoạt động máy chủ — {server}",
   "server.notFound": "Không tìm thấy máy chủ `{server}`.",
   "server.selectPlaceholder": "Chọn một máy chủ...",
   "server.showIp": "Hiện IP",

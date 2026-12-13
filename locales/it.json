@@ -184,6 +184,7 @@
   "server.groupsTitle": "Gruppi di server",
   "server.mountsTitle": "Mount — {server}",
   "server.devicesTitle": "Dispositivi — {server}",
+  "server.activityTitle": "Attività del server — {server}",
   "server.notFound": "Impossibile trovare il server `{server}`.",
   "server.selectPlaceholder": "Seleziona un server...",
   "server.showIp": "Mostra IP",

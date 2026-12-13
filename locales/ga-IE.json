@@ -132,6 +132,7 @@
   "server.groupsTitle": "Grúpaí Freastalaithe",
   "server.mountsTitle": "Pointí Feistithe — {server}",
   "server.devicesTitle": "Gléasanna — {server}",
+  "server.activityTitle": "Gníomhaíocht Freastalaí — {server}",
   "server.notFound": "Níor aimsíodh an freastalaí `{server}`.",
   "server.selectPlaceholder": "Roghnaigh freastalaí...",
   "server.showIp": "Taispeáin IP",

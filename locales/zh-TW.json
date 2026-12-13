@@ -132,6 +132,7 @@
   "server.groupsTitle": "伺服器群組",
   "server.mountsTitle": "掛載點 — {server}",
   "server.devicesTitle": "裝置 — {server}",
+  "server.activityTitle": "伺服器活動 — {server}",
   "server.notFound": "找不到伺服器 `{server}`。",
   "server.selectPlaceholder": "選擇一部伺服器...",
   "server.showIp": "顯示 IP",

@@ -192,6 +192,7 @@
   "server.groupsTitle": "Grupuri de servere",
   "server.mountsTitle": "Montări — {server}",
   "server.devicesTitle": "Dispozitive — {server}",
+  "server.activityTitle": "Activitate server — {server}",
   "server.notFound": "Serverul `{server}` nu a putut fi găsit.",
   "server.selectPlaceholder": "Selectează un server...",
   "server.showIp": "Afișează IP",

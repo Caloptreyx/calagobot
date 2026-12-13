@@ -891,6 +891,12 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
             timestamp: '2026-12-12T00:00:00.000Z',
           },
         ],
+        getActivity: async () => ({
+          data: [],
+          total: 0,
+          page: 1,
+          per_page: 12,
+        }),
       },
       startup: {
         listVariables: async () => [
@@ -1016,6 +1022,59 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
       expect(text).toContain('Survival Realm');
       expect(text).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
     }
+
+    const srvActivity = createChatInputMock({
+      subcommand: 'activity',
+      strings: { server: mockServer.uuid },
+    });
+    await serverCommand.execute(srvActivity.interaction as never, ctx);
+    const activityText = extractAllText(srvActivity.getCaptured()!.components);
+    expect(activityText).toContain('Server Activity — Survival Realm');
+    expect(activityText).not.toContain('Recent Account Activity');
+
+    const tmpPreview = await buildServerControlPayload({
+      panel: {
+        id: 'tmp_158100000000',
+        panelType: 'server_control',
+        guildId: 'guild-1',
+        channelId: 'chan-1',
+        messageId: 'ephemeral',
+        threadId: null,
+        ownerDiscordId: 'user-1',
+        panelUrl: 'https://panel.example.com',
+        serverUuid: mockServer.uuid,
+        nodeUuid: null,
+        refreshIntervalSeconds: 60,
+        active: false,
+        config: { showIp: false, showButtons: false },
+        lastRefreshedAt: null,
+        expiresAt: null,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+      client: {
+        servers: {
+          get: async () => mockServer,
+          getResources: async () => ({
+            state: 'running',
+            is_suspended: false,
+            cpu_absolute: 12,
+            cpu_limit_absolute: 100,
+            memory_bytes: 1024 ** 3,
+            memory_limit_bytes: 2 * 1024 ** 3,
+            disk_bytes: 1024 ** 3,
+            network: { rx_bytes: 10, tx_bytes: 20 },
+            uptime: 1000,
+          }),
+          getResourcesHistory: async () => ({ points: [] }),
+          getEggCommandSnippets: async () => [],
+        },
+        account: { getCommandSnippets: async () => ({ data: [] }) },
+      } as never,
+      ctx,
+      tr,
+    });
+    expect(extractAllText(tmpPreview.components)).not.toContain('Panel tmp_');
 
     // Files read (verbatim file content) & trash
     const fileRead = createChatInputMock({

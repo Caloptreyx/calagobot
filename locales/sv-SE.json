@@ -132,6 +132,7 @@
   "server.groupsTitle": "Servergrupper",
   "server.mountsTitle": "Monteringar — {server}",
   "server.devicesTitle": "Enheter — {server}",
+  "server.activityTitle": "Serveraktivitet — {server}",
   "server.notFound": "Kunde inte hitta servern `{server}`.",
   "server.selectPlaceholder": "Välj en server...",
   "server.showIp": "Visa IP",

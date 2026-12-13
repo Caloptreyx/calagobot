@@ -192,6 +192,7 @@
   "server.groupsTitle": "Skupine strežnikov",
   "server.mountsTitle": "Priklopi — {server}",
   "server.devicesTitle": "Naprave — {server}",
+  "server.activityTitle": "Dejavnost strežnika — {server}",
   "server.notFound": "Strežnika `{server}` ni bilo mogoče najti.",
   "server.selectPlaceholder": "Izberite strežnik...",
   "server.showIp": "Prikaži IP",

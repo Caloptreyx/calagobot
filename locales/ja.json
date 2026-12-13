@@ -132,6 +132,7 @@
   "server.groupsTitle": "サーバーグループ",
   "server.mountsTitle": "マウント — {server}",
   "server.devicesTitle": "デバイス — {server}",
+  "server.activityTitle": "サーバーアクティビティ — {server}",
   "server.notFound": "サーバー `{server}` が見つかりませんでした。",
   "server.selectPlaceholder": "サーバーを選択...",
   "server.showIp": "IP を表示",

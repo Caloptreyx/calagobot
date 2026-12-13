@@ -192,6 +192,7 @@
   "server.groupsTitle": "Szervercsoportok",
   "server.mountsTitle": "Csatolások — {server}",
   "server.devicesTitle": "Eszközök — {server}",
+  "server.activityTitle": "Szerver tevékenység — {server}",
   "server.notFound": "A(z) `{server}` szerver nem található.",
   "server.selectPlaceholder": "Válassz szervert...",
   "server.showIp": "IP megjelenítése",
