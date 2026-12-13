@@ -928,7 +928,10 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
       files: {
         getContents: async () => 'motd=A Calagopus Minecraft Server\nserver-port=25565',
         listTrash: async () => ({
-          data: [{ uuid: 'tr-1', path: '/logs', name: 'old.log', size: 2048 }],
+          data: [
+            { uuid: 'tr-1', path: '/logs', name: 'old.log', size: 2048 },
+            { uuid: 'tr-2', path: 'calagobot-test.txt', name: 'calagobot-test.txt', size: 20 },
+          ],
         }),
       },
       admin: {
@@ -1093,7 +1096,11 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
     });
     await filesCommand.execute(fileTrash.interaction as never, ctx);
     expect(inspectV2Metrics(fileTrash.getCaptured()!.components).withinLimits).toBe(true);
-    expect(extractAllText(fileTrash.getCaptured()!.components)).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
+    const trashText = extractAllText(fileTrash.getCaptured()!.components);
+    expect(trashText).toContain('/logs/old.log');
+    expect(trashText).toContain('`calagobot-test.txt`');
+    expect(trashText).not.toContain('calagobot-test.txt/calagobot-test.txt');
+    expect(trashText).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
 
     // Admin stats & oauth-providers (explicit Enabled/Disabled text instead of emoji-only)
     const admOAuth = createChatInputMock({ subcommand: 'oauth-providers' });

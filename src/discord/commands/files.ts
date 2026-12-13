@@ -449,7 +449,15 @@ export const filesCommand: CommandModule = {
           .addTextDisplayComponents((t) =>
             t.setContent(
               `## ${trashTitle}\n` +
-                page.data.map((e) => `• ${code(`${e.path}/${e.name}`)} (${mb(e.size)})`).join('\n'),
+                page.data
+                  .map((e) => {
+                    const entryPath =
+                      e.path === e.name || e.path.endsWith(`/${e.name}`)
+                        ? e.path
+                        : `${e.path.replace(/\/+$/, '')}/${e.name}`;
+                    return `• ${code(entryPath)} (${mb(e.size)})`;
+                  })
+                  .join('\n'),
             ),
           )
           .addActionRowComponents(
