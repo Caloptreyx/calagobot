@@ -10,7 +10,7 @@ import { aclCommand } from '../src/discord/commands/acl.js';
 import { adminCommand, buildNodeMonitorPayload } from '../src/discord/commands/admin.js';
 import { backupsCommand } from '../src/discord/commands/backups.js';
 import { configCommand } from '../src/discord/commands/config.js';
-import { buildLiveConsolePayload } from '../src/discord/commands/console.js';
+import { buildLiveConsolePayload, consoleCommand } from '../src/discord/commands/console.js';
 import { databaseCommand } from '../src/discord/commands/database.js';
 import { filesCommand } from '../src/discord/commands/files.js';
 import { helpCommand } from '../src/discord/commands/help.js';
@@ -434,7 +434,7 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
 
   const tr = getTranslator('en');
 
-  it('preserves verbatim ANSI console lines, explicit state, and clean controls in buildLiveConsolePayload', () => {
+  it('preserves verbatim ANSI console lines, explicit state, and clean controls in buildLiveConsolePayload', async () => {
     const rawLine = '\x1b[32m[12:00:00 INFO]: Done (2.412s)! For help, type "help"\x1b[0m';
     const session: ConsoleSessionView = {
       panelId: 'panel-abc12345',
@@ -484,6 +484,19 @@ describe('Custom command payloads, confirmation targets, verbatim console & Disc
     const expired = buildLiveConsolePayload(session, tr, { closedReason: 'max_duration', timeouts });
     expect(extractAllText(expired.components)).toContain('90m');
     expect(closedText).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
+
+    const emptyCloseCtx = createMockBotContext({
+      consoles: {
+        listAllSessions: () => [],
+        listSessionsByOwner: () => [],
+        getSession: () => null,
+      } as never,
+    });
+    const emptyClose = createChatInputMock({ subcommand: 'close' });
+    await consoleCommand.execute(emptyClose.interaction as never, emptyCloseCtx);
+    expect(extractAllText(emptyClose.getCaptured()!.components)).toContain(
+      'You have no active live console sessions.',
+    );
   });
 
   it('builds server control and node monitor persistent payloads without placeholder leaks', async () => {

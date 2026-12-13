@@ -643,15 +643,13 @@ export const consoleCommand: CommandModule = {
 
       if (sub === 'close') {
         const panelId = interaction.options.getString('panel_id');
-        let closedTarget = tr('help.catConsole');
+        let closedTarget: string | null = null;
         if (panelId) {
           const s = ctx.consoles.getSession(panelId);
           if (s && s.ownerDiscordId === interaction.user.id) {
             closedTarget = s.serverName;
             await ctx.consoles.closeSession(panelId, 'user_closed');
             await ctx.repos.panels.deactivate(panelId);
-          } else {
-            closedTarget = panelId.slice(0, 8);
           }
         } else {
           const owned = ctx.consoles.listSessionsByOwner(interaction.user.id);
@@ -662,6 +660,19 @@ export const consoleCommand: CommandModule = {
             await ctx.consoles.closeSession(s.panelId, 'user_closed');
             await ctx.repos.panels.deactivate(s.panelId);
           }
+        }
+        if (!closedTarget) {
+          await sendV2Response(
+            interaction,
+            buildNoticeCard({
+              title: tr('console.activeListTitle'),
+              body: tr('console.activeListEmpty'),
+              accentColor: BRANDING.colors.muted,
+              tr,
+              ephemeral: true,
+            }),
+          );
+          return;
         }
         await sendV2Response(
           interaction,
